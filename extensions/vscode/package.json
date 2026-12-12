@@ -2,7 +2,7 @@
   "name": "gitpilot-vscode",
   "displayName": "GitPilot — Multi-Agent AI Coding Assistant",
   "description": "The first multi-agent AI pair programmer for VS Code. Ten specialized agents — Explorer, Planner, Coder, Reviewer and more — collaborate on every task, and you approve every change. Works with OllaBridge, Ollama, Open WebUI, OpenAI, Claude, watsonx, or any OpenAI-compatible endpoint.",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "preview": false,
   "publisher": "ruslanmv",
   "license": "Apache-2.0",
