@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.9]
+
 ### Fixed — RAG dependency and CI type check
 
 - chromadb, which `gitpilot.rag` needs for its vector store, was imported but never declared. It is now the optional `rag` extra (`pip install -e '.[rag]'`), resolvable alongside crewai (pydantic stays below 2.13).
