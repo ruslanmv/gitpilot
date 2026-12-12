@@ -6,10 +6,11 @@ The ``repair-plan.json`` produced by SelfRepair has the same shape as
 
 from __future__ import annotations
 
+import re
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # Default fail-closed forbidden globs (always denied even if not specified).
 DEFAULT_FORBIDDEN_PATHS: list[str] = [
@@ -71,6 +72,9 @@ class RepairRequest(BaseModel):
     task_id: str
     repo_url: str
     branch: str = "main"
+    # The exact commit to work on (full SHA). When set, the checkout is that
+    # commit, never a newer branch head; a run that cannot check it out fails.
+    base_commit: str = ""
     mode: RepairMode = RepairMode.dry_run
 
     issues: list[Issue] = Field(default_factory=list)
@@ -83,6 +87,14 @@ class RepairRequest(BaseModel):
 
     # Optional human-approval flag (required to proceed on high risk).
     human_approval: bool = False
+
+    @field_validator("base_commit")
+    @classmethod
+    def _full_sha(cls, value: str) -> str:
+        value = (value or "").strip().lower()
+        if value and not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", value):
+            raise ValueError("base_commit must be a full commit SHA (40 or 64 hex characters)")
+        return value
 
     @classmethod
     def from_json(cls, data: dict[str, Any]) -> RepairRequest:

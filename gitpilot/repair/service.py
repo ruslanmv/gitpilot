@@ -226,9 +226,15 @@ class RepairService:
         # agent can only build what it can read, so a failed clone fails the run
         # rather than letting a coder invent a patch for code it never saw.
         try:
-            workspace = clone_repository(request.repo_url, branch=request.branch)
+            workspace = clone_repository(
+                request.repo_url, branch=request.branch, commit=request.base_commit
+            )
             ctx.workspace = workspace.path
             ctx.cloned = True
+            if request.base_commit:
+                response.messages.append(
+                    f"Checked out the pinned commit {request.base_commit[:12]}."
+                )
             create_branch(ctx.workspace, ctx.branch)
             if workspace.fell_back_to_default:
                 response.warnings.append(
