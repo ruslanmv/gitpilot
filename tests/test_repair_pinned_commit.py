@@ -60,6 +60,7 @@ def test_an_unknown_commit_fails_instead_of_falling_back(repo, tmp_path):
     url, _old, _new = repo
     with pytest.raises(WorkspaceError, match="pinned commit"):
         clone(url, branch="main", commit="0" * 40, dest=str(tmp_path / "ws"))
+    assert not (tmp_path / "ws").exists()  # no checkout is left behind
 
 
 def test_base_commit_must_be_a_full_sha():

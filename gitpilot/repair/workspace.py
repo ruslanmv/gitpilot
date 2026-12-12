@@ -140,7 +140,13 @@ def clone(
             hint = "" if token else " (no credential configured: set GITPILOT_GIT_TOKEN for private repositories)"
             raise WorkspaceError(f"could not clone {redact(repo_url)}: {detail[:400]}{hint}")
         if commit:
-            _checkout_commit(workspace, commit, env, timeout, token)
+            try:
+                _checkout_commit(workspace, commit, env, timeout, token)
+            except WorkspaceError:
+                # A run that cannot work on the pinned commit leaves no
+                # checkout behind (it may hold private code).
+                shutil.rmtree(workspace, ignore_errors=True)
+                raise
     except subprocess.TimeoutExpired as exc:
         raise WorkspaceError(f"cloning {redact(repo_url)} timed out after {timeout}s") from exc
     finally:
