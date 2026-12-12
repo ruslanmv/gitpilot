@@ -102,6 +102,8 @@ def clone(
     depth: int = DEFAULT_DEPTH,
     timeout: int = DEFAULT_TIMEOUT,
     dest: str | None = None,
+    *,
+    commit: str = "",
 ) -> Workspace:
     """Clone *repo_url* into a temporary directory and return the workspace.
 
@@ -137,12 +139,43 @@ def clone(
             detail = redact((proc.stderr or b"").decode(errors="replace").strip(), token)
             hint = "" if token else " (no credential configured: set GITPILOT_GIT_TOKEN for private repositories)"
             raise WorkspaceError(f"could not clone {redact(repo_url)}: {detail[:400]}{hint}")
+        if commit:
+            try:
+                _checkout_commit(workspace, commit, env, timeout, token)
+            except WorkspaceError:
+                # A run that cannot work on the pinned commit leaves no
+                # checkout behind (it may hold private code).
+                shutil.rmtree(workspace, ignore_errors=True)
+                raise
     except subprocess.TimeoutExpired as exc:
         raise WorkspaceError(f"cloning {redact(repo_url)} timed out after {timeout}s") from exc
     finally:
         shutil.rmtree(helper_dir, ignore_errors=True)
 
     return Workspace(path=workspace, fell_back_to_default=fell_back)
+
+
+def _checkout_commit(
+    workspace: str, commit: str, env: dict[str, str], timeout: int, token: str
+) -> None:
+    """Put the checkout at exactly *commit*, or fail: never a newer branch head.
+
+    A shallow clone holds only the branch tip, so the commit is fetched by id
+    first (servers that do not serve commits by id get a full fetch).
+    """
+    git = ["git", "-C", workspace]
+    fetch = _run([*git, "fetch", "--depth", "1", "origin", commit], env, timeout)
+    if fetch.returncode != 0:
+        fetch = _run([*git, "fetch", "--unshallow", "origin"], env, timeout)
+        if fetch.returncode != 0:
+            fetch = _run([*git, "fetch", "origin"], env, timeout)
+    checkout = _run([*git, "checkout", "-q", "--detach", commit], env, timeout)
+    head = _run([*git, "rev-parse", "HEAD"], env, timeout)
+    got = (head.stdout or b"").decode().strip().lower()
+    if checkout.returncode != 0 or got != commit.lower():
+        raw = (checkout.stderr or fetch.stderr) or b""
+        detail = redact(raw.decode(errors="replace").strip(), token)[:300] or "commit not found"
+        raise WorkspaceError(f"could not check out the pinned commit {commit[:12]}: {detail}")
 
 
 def create_branch(workspace: str, branch: str, timeout: int = 60) -> None:

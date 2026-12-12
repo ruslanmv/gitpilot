@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.9]
+
+### Fixed — RAG dependency and CI type check
+
+- chromadb, which `gitpilot.rag` needs for its vector store, was imported but never declared. It is now the optional `rag` extra (`pip install -e '.[rag]'`), resolvable alongside crewai (pydantic stays below 2.13).
+- The coverage job installs `.[dev,rag]`, so the 11 RAG store tests run in CI instead of failing on the import, and its strict mypy step passes. Without the extra, mypy still passes and those tests are skipped with the reason.
+
+### Fixed — repair runs against a real model (ECO-024 variant B)
+
+Found running SelfRepair's governed repair against GitPilot with a model served by OllaBridge Cloud:
+
+- **The model now sees the files it may change.** The repair prompt carried only the issue, so the model guessed the file and its diff did not apply. The current text of each literal allowed path (not forbidden, UTF-8, at most 32 KB each and 96 KB in all) is now included; globs are not expanded.
+- **Diffs end with a newline and their hunk counts are recounted.** The final newline was stripped, so git refused every real diff as "corrupt"; and a miscounted hunk header made git silently drop the end of a change.
+- **Stub output is never passed off as a repair.** When a non-demo model call fails, the client still answers from the offline stub (so dry runs never break) but records why, and the repair response is marked `stubbed: true` with a warning. SelfRepair already refuses stubbed responses.
+- **`OPENAI_BASE_URL` may end in `/v1`.** It was doubled (`/v1/v1/...`), the call failed with 404, and the stub was returned silently.
+
 ### Fixed — web chat answers on the live stream
 - **The first message of a new chat uses the live stream.** It went to the plan
   flow instead: the check for the v2 stream ran only once a session existed, and

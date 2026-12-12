@@ -22,6 +22,7 @@ Coverage:
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 from pathlib import Path
 
 import pytest
@@ -42,6 +43,13 @@ from gitpilot.rag.chunker import (
 from gitpilot.rag.embedder import cosine_similarity
 from gitpilot.rag.indexer import build_index_from_files as build_idx
 from gitpilot.rag.store import RagStore, _collection_name, _sanitize
+
+# RagStore persists to ChromaDB, the optional `rag` extra. CI installs it (coverage.yml);
+# a plain dev install skips these tests instead of failing on the import.
+needs_chromadb = pytest.mark.skipif(
+    importlib.util.find_spec("chromadb") is None,
+    reason="needs the rag extra: pip install -e '.[rag]'",
+)
 
 
 # ----------------------------------------------------------------------
@@ -142,6 +150,7 @@ def test_sanitize_strips_unsafe_chars() -> None:
 # Store round-trip
 # ----------------------------------------------------------------------
 
+@needs_chromadb
 def test_store_round_trip_add_count_query(tmp_path: Path) -> None:
     chunks = [
         Chunk(
@@ -172,6 +181,7 @@ def test_store_round_trip_add_count_query(tmp_path: Path) -> None:
     assert hits[0].path == "src/auth.py"
 
 
+@needs_chromadb
 def test_store_delete_by_path_removes_only_that_file(tmp_path: Path) -> None:
     s = RagStore(
         owner="o", repo="r", branch="main",
@@ -195,6 +205,7 @@ def test_store_delete_by_path_removes_only_that_file(tmp_path: Path) -> None:
     assert s.count() == 1
 
 
+@needs_chromadb
 def test_store_query_empty_index_returns_empty(tmp_path: Path) -> None:
     s = RagStore(
         owner="o", repo="r", branch="main",
@@ -208,6 +219,7 @@ def test_store_query_empty_index_returns_empty(tmp_path: Path) -> None:
 # Indexer
 # ----------------------------------------------------------------------
 
+@needs_chromadb
 def test_indexer_first_run_indexes_all_files(tmp_path: Path) -> None:
     files = [
         ("src/auth.py", "def authenticate(user, password):\n    return True\n"),
@@ -228,6 +240,7 @@ def test_indexer_first_run_indexes_all_files(tmp_path: Path) -> None:
     assert set(meta.indexed_files.keys()) == {"src/auth.py", "README.md"}
 
 
+@needs_chromadb
 def test_indexer_skips_unchanged_files_on_second_run(tmp_path: Path) -> None:
     files = [
         ("src/auth.py", "def authenticate(): pass\n"),
@@ -246,6 +259,7 @@ def test_indexer_skips_unchanged_files_on_second_run(tmp_path: Path) -> None:
     assert report.files_skipped == 2
 
 
+@needs_chromadb
 def test_indexer_reindexes_changed_file(tmp_path: Path) -> None:
     emb = HashingEmbedder()
     build_idx(
@@ -262,6 +276,7 @@ def test_indexer_reindexes_changed_file(tmp_path: Path) -> None:
     assert report.files_skipped == 0
 
 
+@needs_chromadb
 def test_indexer_embedder_change_triggers_full_rebuild(tmp_path: Path) -> None:
     """If the embedder name changes, all old vectors are incomparable
     and we must rebuild from scratch."""
@@ -288,6 +303,7 @@ def test_indexer_embedder_change_triggers_full_rebuild(tmp_path: Path) -> None:
 # Retriever
 # ----------------------------------------------------------------------
 
+@needs_chromadb
 def test_retrieve_top_k_finds_relevant_chunk(tmp_path: Path) -> None:
     emb = HashingEmbedder()
     build_idx(
@@ -308,6 +324,7 @@ def test_retrieve_top_k_finds_relevant_chunk(tmp_path: Path) -> None:
     assert hits[0].path == "README.md"
 
 
+@needs_chromadb
 def test_retrieve_top_k_respects_k(tmp_path: Path) -> None:
     emb = HashingEmbedder()
     files = [
@@ -327,6 +344,7 @@ def test_retrieve_top_k_respects_k(tmp_path: Path) -> None:
     assert len(hits) == 3
 
 
+@needs_chromadb
 def test_retrieve_top_k_empty_query_returns_empty(tmp_path: Path) -> None:
     emb = HashingEmbedder()
     build_idx(
@@ -356,6 +374,7 @@ def test_retrieve_top_k_missing_index_returns_empty(tmp_path: Path) -> None:
 # Determinism across process restarts (ChromaDB persistence)
 # ----------------------------------------------------------------------
 
+@needs_chromadb
 def test_index_persists_across_store_recreations(tmp_path: Path) -> None:
     emb = HashingEmbedder()
     build_idx(

@@ -135,10 +135,17 @@ class OpenAICompatibleClient:
         timeout: float = 60.0,
         demo_mode: bool | None = None,
     ) -> None:
-        self.base_url = (base_url or os.getenv("OPENAI_BASE_URL") or "").rstrip("/")
+        # OPENAI_BASE_URL is usually given with its /v1 suffix (the OpenAI SDK
+        # convention); requests below add /v1 themselves, so accept both forms.
+        raw_base = base_url or os.getenv("OPENAI_BASE_URL") or ""
+        self.base_url = raw_base.rstrip("/").removesuffix("/v1")
         self.api_key = api_key or os.getenv("OPENAI_API_KEY") or ""
         self.timeout = timeout
         self._forced_demo = demo_mode
+        #: Why a real (non-demo) call returned the stub instead of the model's
+        #: answer. Empty when every call reached the model; callers must not
+        #: present stub output as the model's work.
+        self.fallbacks: list[str] = []
 
     # ------------------------------------------------------------------ #
     # Mode detection
@@ -177,7 +184,10 @@ class OpenAICompatibleClient:
         **opts: Any,
     ) -> dict[str, Any]:
         """Return the full OpenAI-shaped response dict (stub or real)."""
-        if self.is_demo() or not self.is_configured():
+        if self.is_demo():
+            return _stub_for(model, messages).as_openai()
+        if not self.is_configured():
+            self.fallbacks.append(f"{model}: no model endpoint configured (OPENAI_BASE_URL)")
             return _stub_for(model, messages).as_openai()
 
         try:
@@ -199,12 +209,17 @@ class OpenAICompatibleClient:
             resp = httpx.post(url, headers=headers, json=body, timeout=self.timeout)
             resp.raise_for_status()
             data = resp.json()
-        except Exception:
-            # Unreachable / error -> fail soft to stub so dry-run never breaks.
+        except Exception as exc:
+            # Unreachable / error -> fail soft to stub so dry-run never breaks,
+            # but record it: the caller must not pass this off as the model's work.
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            suffix = f" (HTTP {status})" if status else ""
+            self.fallbacks.append(f"{model}: {type(exc).__name__}{suffix}")
             return _stub_for(model, messages).as_openai()
 
         # Validate minimal shape; fall back to stub if malformed.
         if not isinstance(data, dict) or not data.get("choices"):
+            self.fallbacks.append(f"{model}: malformed response")
             return _stub_for(model, messages).as_openai()
         return data
 
