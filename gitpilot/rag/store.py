@@ -131,8 +131,8 @@ class RagStore:
         self._collection.upsert(
             ids=ids,
             documents=documents,
-            metadatas=metadatas,      # type: ignore[arg-type]
-            embeddings=vectors,       # type: ignore[arg-type]
+            metadatas=metadatas,      # type: ignore[arg-type,unused-ignore]
+            embeddings=vectors,       # type: ignore[arg-type,unused-ignore]
         )
         return len(ids)
 
@@ -166,7 +166,7 @@ class RagStore:
         vec = self.embedder([text])[0]
         try:
             res = self._collection.query(
-                query_embeddings=[vec],   # type: ignore[arg-type]
+                query_embeddings=[vec],   # type: ignore[arg-type,unused-ignore]
                 n_results=max(1, int(k)),
             )
         except Exception as exc:
@@ -189,8 +189,8 @@ class RagStore:
                 QueryHit(
                     chunk_id=str(cid),
                     path=str(meta.get("path", "")),
-                    start_line=int(meta.get("start_line", 0) or 0),  # type: ignore[arg-type]
-                    end_line=int(meta.get("end_line", 0) or 0),  # type: ignore[arg-type]
+                    start_line=int(meta.get("start_line", 0) or 0),  # type: ignore[arg-type,unused-ignore]
+                    end_line=int(meta.get("end_line", 0) or 0),  # type: ignore[arg-type,unused-ignore]
                     text=str(doc or ""),
                     score=score,
                 )

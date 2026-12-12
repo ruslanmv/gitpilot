@@ -68,3 +68,8 @@ class OllaBridgeClient:
 
     def is_configured(self) -> bool:
         return self.client.is_configured()
+
+    @property
+    def fallbacks(self) -> list[str]:
+        """Calls that returned the stub instead of the model (see OpenAICompatibleClient)."""
+        return list(getattr(self.client, "fallbacks", []))

@@ -38,10 +38,10 @@ jobs:
       - name: 🐍 Set up Python 3.11
         run: uv python install 3.11
 
-      - name: 📦 Install project + dev extras
+      - name: 📦 Install project + dev and rag extras
         run: |
           uv venv
-          uv pip install -e ".[dev]"
+          uv pip install -e ".[dev,rag]"
 
       - name: ⚡ Warm bytecode cache
         run: uv run python -m compileall -q gitpilot tests || true

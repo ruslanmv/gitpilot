@@ -20,9 +20,11 @@ The whole flow is OFFLINE-safe in demo mode: clients degrade to stubs.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from ..inference.coder_registry import build_coder
@@ -115,7 +117,8 @@ class RepairService:
             response.messages.append(f"Local branch: {ctx.branch}")
 
             # (5) inspect context with code-fast
-            issues_text = self._summarize_issues(request)
+            # the issues, then the current text of the files the run may change
+            issues_text = self._summarize_issues(request) + _file_context(ctx.workspace, request)
             inspection = self.coder.fast(
                 user=(
                     "Inspect this repository context and the reported issues. "
@@ -132,7 +135,9 @@ class RepairService:
                     "Generate a minimal unified diff (git format) that fixes the "
                     "issues. ONLY modify files matching these allowed globs: "
                     f"{request.allowed_paths}. Do NOT touch .env, secrets, or any "
-                    "token/secret files.\n\n"
+                    "token/secret files. Use the files' exact current lines as "
+                    "context, and give every hunk header its line numbers "
+                    "(@@ -start,count +start,count @@).\n\n"
                     f"Context summary:\n{inspection}\n\nIssues:\n{issues_text}"
                 ),
                 system="You are an expert software engineer producing safe unified diffs.",
@@ -142,8 +147,7 @@ class RepairService:
                 dry_run=(request.mode == RepairMode.dry_run),
                 allowed_paths=list(request.allowed_paths),
             )
-            patch = _ensure_diff(patch)
-            response.patch_preview = patch
+            response.patch_preview = patch = _ensure_diff(patch)
 
             changed = _changed_files_from_diff(patch)
             response.changed_files = [
@@ -209,6 +213,8 @@ class RepairService:
             response.status = "error"
             response.warnings.append(f"repair flow error: {exc}")
         finally:
+            # after every model call, on every path (a reviewer-only failure too)
+            self._flag_stub(response)
             self._cleanup(ctx)
 
         return response
@@ -226,9 +232,15 @@ class RepairService:
         # agent can only build what it can read, so a failed clone fails the run
         # rather than letting a coder invent a patch for code it never saw.
         try:
-            workspace = clone_repository(request.repo_url, branch=request.branch)
+            workspace = clone_repository(
+                request.repo_url, branch=request.branch, commit=request.base_commit
+            )
             ctx.workspace = workspace.path
             ctx.cloned = True
+            if request.base_commit:
+                response.messages.append(
+                    f"Checked out the pinned commit {request.base_commit[:12]}."
+                )
             create_branch(ctx.workspace, ctx.branch)
             if workspace.fell_back_to_default:
                 response.warnings.append(
@@ -319,6 +331,18 @@ class RepairService:
             response.status = "blocked"
             response.warnings.append("sandbox validation failed")
 
+    def _flag_stub(self, response: RepairResponse) -> None:
+        """Mark a patch the model never wrote: the model endpoint was not reached,
+        so it is the offline stub, and no caller may apply it as a repair."""
+        fallbacks = list(getattr(self.coder, "fallbacks", []) or [])
+        if not fallbacks or response.stubbed:
+            return
+        response.stubbed = True
+        response.warnings.append(
+            "the model endpoint was not reached; this patch is the offline stub, "
+            "not a repair: " + "; ".join(fallbacks[:3])
+        )
+
     def _summarize_issues(self, request: RepairRequest) -> str:
         if not request.issues:
             return "(no specific issues provided)"
@@ -341,18 +365,109 @@ class RepairService:
 # --------------------------------------------------------------------------- #
 # Diff utilities
 # --------------------------------------------------------------------------- #
+#: How much of the files a run may change is shown to the model.
+FILE_CONTEXT_MAX_BYTES = 32_000
+FILE_CONTEXT_TOTAL_BYTES = 96_000
+
+
+def _file_context(workspace: str | None, request: RepairRequest) -> str:
+    """The current text of the files the run may change, for the model's prompt.
+
+    Without it the model only sees the issue and guesses the file, so its diff
+    does not apply. Only literal allowed paths (no globs) inside the checkout,
+    not forbidden, UTF-8 and within the size limits are included.
+    """
+    if not workspace:
+        return ""
+    root = Path(workspace).resolve()
+    blocks: list[str] = []
+    total = 0
+    for rel in request.allowed_paths:
+        if any(ch in rel for ch in "*?[") or not validate_changed_files([rel], request).allowed:
+            continue
+        path = (root / rel).resolve()
+        if not path.is_file() or not path.is_relative_to(root):
+            continue
+        # a symlink could point an allowed name at a forbidden file: the policy
+        # holds only for the path itself, so links are not followed
+        if path.relative_to(root).as_posix() != os.path.normpath(rel).replace(os.sep, "/"):
+            continue
+        data = path.read_bytes()
+        if len(data) > FILE_CONTEXT_MAX_BYTES or total + len(data) > FILE_CONTEXT_TOTAL_BYTES:
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        total += len(data)
+        blocks.append(f"--- {rel} (current content) ---\n{text}")
+    if not blocks:
+        return ""
+    return "\n\nCurrent contents of the files you may change:\n" + "\n".join(blocks)
+
+
+_HUNK_HEADER = re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$")
+
+
+def _is_file_header(lines: list[str], i: int) -> bool:
+    return lines[i].startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ ")
+
+
+def _is_hunk_line(line: str) -> bool:
+    """A line inside a hunk: context, removal, addition, "\\ No newline", or a
+    blank context line that lost its space. Anything else (``diff --git``,
+    ``index``, mode lines, the next ``@@``) ends the hunk."""
+    return line == "" or line[0] in " +-\\"
+
+
+def _recount_hunks(lines: list[str]) -> list[str]:
+    """Rewrite each hunk header's line counts from the hunk itself.
+
+    Models often get the counts wrong; git then reads too few lines and drops
+    the end of the change silently (seen: a fix whose new ``return`` was lost).
+    Start lines are kept: git finds the hunk by its context.
+    """
+    out: list[str] = []
+    i = 0
+    while i < len(lines):
+        m = _HUNK_HEADER.match(lines[i])
+        if not m:
+            out.append(lines[i])
+            i += 1
+            continue
+        j, old, new = i + 1, 0, 0
+        while j < len(lines) and _is_hunk_line(lines[j]) and not _is_file_header(lines, j):
+            line = lines[j]
+            if line.startswith("-"):
+                old += 1
+            elif line.startswith("+"):
+                new += 1
+            elif not line.startswith("\\"):
+                # context; a blank context line may have lost its space
+                old += 1
+                new += 1
+            j += 1
+        out.append(f"@@ -{m[1]},{old} +{m[2]},{new} @@{m[3]}")
+        out.extend(lines[i + 1:j])
+        i = j
+    return out
+
+
 def _ensure_diff(text: str) -> str:
-    """Strip code fences and ensure the text looks like a unified diff."""
-    t = text.strip()
-    if t.startswith("```"):
+    """Strip code fences, fix hunk line counts, and end the diff with a newline
+    (git refuses a patch whose last line has none: "corrupt patch")."""
+    t = text.strip("\r\n")
+    if t.lstrip().startswith("```"):
         # remove leading/trailing code fences
-        lines = t.splitlines()
+        lines = t.strip().splitlines()
         if lines and lines[0].startswith("```"):
             lines = lines[1:]
         if lines and lines[-1].startswith("```"):
             lines = lines[:-1]
-        t = "\n".join(lines).strip()
-    return t
+        t = "\n".join(lines).strip("\r\n")
+    if not t.strip():
+        return ""
+    return "\n".join(_recount_hunks(t.splitlines())) + "\n"
 
 
 def _changed_files_from_diff(diff: str) -> list[tuple[str, str]]:
