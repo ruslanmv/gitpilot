@@ -139,3 +139,49 @@ def test_a_diff_keeps_its_final_newline_and_gets_its_hunk_counts_fixed():
     assert "@@ -5,3 +5,6 @@" in fixed
     assert fixed.endswith("+    return (end - start).days + 1\n")
     assert _ensure_diff("") == ""
+
+
+def test_recounting_stops_at_the_next_file_of_a_multi_file_diff(tmp_path):
+    from gitpilot.repair.service import _ensure_diff
+
+    work = tmp_path / "w"
+    work.mkdir()
+    _git(work, "init", "-q")
+    (work / "a.py").write_text("x = 1\n")
+    (work / "b.py").write_text("y = 1\n")
+    _git(work, "add", "-A")
+    _git(work, "-c", "user.email=t@e.t", "-c", "user.name=t", "commit", "-q", "-m", "i")
+    (work / "a.py").write_text("x = 2\n")
+    (work / "b.py").write_text("y = 2\n")
+    diff = subprocess.run(  # noqa: S603
+        ["git", "diff"], cwd=work, check=True, capture_output=True, text=True  # noqa: S607
+    ).stdout
+    _git(work, "checkout", "-q", "--", ".")
+    (tmp_path / "p.diff").write_text(_ensure_diff(diff))
+    _git(work, "apply", "--check", str(tmp_path / "p.diff"))   # still a valid patch
+
+
+def test_a_reviewer_only_failure_still_flags_the_response(repo_url):
+    class ReviewerFails(RecordingCoder):
+        def review(self, user, system=None, **_):  # noqa: ARG002
+            self.fallbacks.append("code-reviewer: HTTPStatusError (HTTP 503)")
+            return "Risk: low"
+
+    resp = RepairService(coder=ReviewerFails(), demo_mode=False).run(_request(repo_url))
+    assert resp.stubbed is True
+    assert any("HTTP 503" in w for w in resp.warnings)
+
+
+def test_a_symlink_to_a_forbidden_file_is_not_shown_to_the_model(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    _git(work, "init", "-q", "-b", "main")
+    (work / ".env").write_text("TOKEN=not-for-the-model\n")
+    (work / "app.py").symlink_to(".env")
+    _git(work, "add", "-A")
+    _git(work, "-c", "user.email=t@e.t", "-c", "user.name=t", "commit", "-q", "-m", "i")
+    bare = tmp_path / "repo.git"
+    _git(tmp_path, "clone", "-q", "--bare", str(work), str(bare))
+    coder = RecordingCoder()
+    RepairService(coder=coder, demo_mode=False).run(_request(f"file://{bare}", allowed=("app.py",)))
+    assert "not-for-the-model" not in coder.prompts["code"]

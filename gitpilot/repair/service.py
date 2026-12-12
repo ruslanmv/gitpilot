@@ -20,6 +20,7 @@ The whole flow is OFFLINE-safe in demo mode: clients degrade to stubs.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -147,7 +148,6 @@ class RepairService:
                 allowed_paths=list(request.allowed_paths),
             )
             response.patch_preview = patch = _ensure_diff(patch)
-            self._flag_stub(response)
 
             changed = _changed_files_from_diff(patch)
             response.changed_files = [
@@ -213,6 +213,8 @@ class RepairService:
             response.status = "error"
             response.warnings.append(f"repair flow error: {exc}")
         finally:
+            # after every model call, on every path (a reviewer-only failure too)
+            self._flag_stub(response)
             self._cleanup(ctx)
 
         return response
@@ -333,7 +335,7 @@ class RepairService:
         """Mark a patch the model never wrote: the model endpoint was not reached,
         so it is the offline stub, and no caller may apply it as a repair."""
         fallbacks = list(getattr(self.coder, "fallbacks", []) or [])
-        if not fallbacks:
+        if not fallbacks or response.stubbed:
             return
         response.stubbed = True
         response.warnings.append(
@@ -386,6 +388,10 @@ def _file_context(workspace: str | None, request: RepairRequest) -> str:
         path = (root / rel).resolve()
         if not path.is_file() or not path.is_relative_to(root):
             continue
+        # a symlink could point an allowed name at a forbidden file: the policy
+        # holds only for the path itself, so links are not followed
+        if path.relative_to(root).as_posix() != os.path.normpath(rel).replace(os.sep, "/"):
+            continue
         data = path.read_bytes()
         if len(data) > FILE_CONTEXT_MAX_BYTES or total + len(data) > FILE_CONTEXT_TOTAL_BYTES:
             continue
@@ -407,6 +413,13 @@ def _is_file_header(lines: list[str], i: int) -> bool:
     return lines[i].startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ ")
 
 
+def _is_hunk_line(line: str) -> bool:
+    """A line inside a hunk: context, removal, addition, "\\ No newline", or a
+    blank context line that lost its space. Anything else (``diff --git``,
+    ``index``, mode lines, the next ``@@``) ends the hunk."""
+    return line == "" or line[0] in " +-\\"
+
+
 def _recount_hunks(lines: list[str]) -> list[str]:
     """Rewrite each hunk header's line counts from the hunk itself.
 
@@ -423,7 +436,7 @@ def _recount_hunks(lines: list[str]) -> list[str]:
             i += 1
             continue
         j, old, new = i + 1, 0, 0
-        while j < len(lines) and not lines[j].startswith("@@") and not _is_file_header(lines, j):
+        while j < len(lines) and _is_hunk_line(lines[j]) and not _is_file_header(lines, j):
             line = lines[j]
             if line.startswith("-"):
                 old += 1
