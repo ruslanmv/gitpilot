@@ -16,4 +16,4 @@ Applies to every coding agent (Claude Code, Codex, Cursor, ChatGPT, SelfRepair, 
 
 ## Checks
 Python 3.11 or 3.12 (3.13 is not supported). `make install-dev`, then `make test` and `make lint` (ruff on `gitpilot/`).
-Known before any change: about 11 RAG-related test failures, and the coverage job's mypy step fails in `gitpilot/rag/*` (chromadb not installed). Compare against `ultimate` before blaming a change.
+The RAG store needs the optional `rag` extra (chromadb): CI installs `.[dev,rag]`; without it the store tests are skipped. Compare against `ultimate` before blaming a change for a failure.
