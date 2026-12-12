@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed — RAG dependency and CI type check
+
+- chromadb, which `gitpilot.rag` needs for its vector store, was imported but never declared. It is now the optional `rag` extra (`pip install -e '.[rag]'`), resolvable alongside crewai (pydantic stays below 2.13).
+- The coverage job installs `.[dev,rag]`, so the 11 RAG store tests run in CI instead of failing on the import, and its strict mypy step passes. Without the extra, mypy still passes and those tests are skipped with the reason.
+
 ### Fixed — repair runs against a real model (ECO-024 variant B)
 
 Found running SelfRepair's governed repair against GitPilot with a model served by OllaBridge Cloud:

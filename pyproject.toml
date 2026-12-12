@@ -81,6 +81,12 @@ docs = [
   "mkdocs>=1.6",
   "mkdocs-material>=9.5",
 ]
+# Local codebase search (gitpilot.rag): the vector store and its default
+# embedder. Optional because it is large (onnxruntime); without it the RAG
+# store is unavailable and the rest of GitPilot works as before.
+rag = [
+  "chromadb>=1.0,<2",
+]
 
 [project.scripts]
 # CLI entry points: these remain based on the python package `gitpilot`
