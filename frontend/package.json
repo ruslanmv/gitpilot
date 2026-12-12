@@ -8,8 +8,7 @@
     "test": "node --test tests/",
     "build": "vite build",
     "vercel-build": "vite build",
-    "preview": "vite preview",
-    "test": "node --test tests/"
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^18.2.0",
