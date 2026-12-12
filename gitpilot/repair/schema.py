@@ -121,6 +121,9 @@ class RepairResponse(BaseModel):
     risk_level: RiskLevel = RiskLevel.low
 
     pr_url: str | None = None
+    #: True when the patch or review is the offline stub, not a model's work
+    #: (demo mode, or the model endpoint failed). Callers must not apply it.
+    stubbed: bool = False
     messages: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
 
