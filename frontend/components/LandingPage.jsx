@@ -367,7 +367,7 @@ export default function LandingPage() {
         <div className="gp-fold-main">
         <header className="gp-hero">
           <div className="gp-hero-copy">
-            <span className="gp-badge gp-up"><span className="dot">✦</span> The first open-source multi-agent coding assistant</span>
+            <span className="gp-badge gp-up"><span className="dot">✦</span> Open-source multi-agent coding assistant</span>
             <h1 className="gp-h1 gp-up d1">Your AI engineering<br />team, <span className="accent">under your control.</span></h1>
             <p className="gp-sub gp-up d2">
               Specialized agents — in configurable topologies — read your repo,
@@ -380,8 +380,8 @@ export default function LandingPage() {
             </div>
             <div className="gp-trust gp-up d4">
               <span>{I.shield} Apache 2.0 open source</span>
-              <span>{I.check2} 854 tests passing</span>
-              <span>{I.lock} Private by default</span>
+              <span>{I.check2} You approve each step</span>
+              <span>{I.lock} Works with local models</span>
             </div>
           </div>
 

@@ -52,29 +52,29 @@ async def _list_repos(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
     query = args.get("query")
 
     gh = _safe_import("gitpilot.github_api")
-    if gh is None or not hasattr(gh, "list_repositories"):
+    if gh is None:
         return {
             "available": False,
             "reason": "github_api unavailable; configure GitHub auth in GitPilot",
             "repos": [],
         }
     try:
-        repos = await gh.list_repositories(  # type: ignore[attr-defined]
-            page=page, per_page=per_page, query=query
-        )
+        if query:
+            data = await gh.search_user_repos(query, page=page, per_page=per_page)
+        else:
+            data = await gh.list_user_repos_paginated(page=page, per_page=per_page)
     except Exception as exc:  # noqa: BLE001
         return {"available": False, "reason": str(exc), "repos": []}
 
     # Trim to what HomePilot's wizard step 4 needs.
     trimmed = [
         {
-            "owner": r.get("owner", {}).get("login") or r.get("owner"),
+            "owner": r.get("owner"),
             "name": r.get("name"),
             "default_branch": r.get("default_branch", "main"),
             "private": bool(r.get("private", False)),
-            "updated_at": r.get("updated_at"),
         }
-        for r in (repos or [])
+        for r in data["repositories"]
     ]
     return {"available": True, "page": page, "per_page": per_page, "repos": trimmed}
 
@@ -86,7 +86,7 @@ async def _list_branches(args: dict[str, Any], ctx: CallContext) -> dict[str, An
     if gh is None or not hasattr(gh, "list_branches"):
         return {"available": False, "branches": []}
     try:
-        branches = await gh.list_branches(owner, repo)  # type: ignore[attr-defined]
+        data = await gh.list_branches(owner, repo)  # type: ignore[attr-defined]
     except Exception as exc:  # noqa: BLE001
         return {"available": False, "reason": str(exc), "branches": []}
     return {
@@ -95,7 +95,7 @@ async def _list_branches(args: dict[str, Any], ctx: CallContext) -> dict[str, An
         "repo": repo,
         "branches": [
             {"name": b.get("name"), "protected": bool(b.get("protected", False))}
-            for b in (branches or [])
+            for b in data["branches"]
         ],
     }
 
@@ -118,11 +118,9 @@ async def _describe_repo(args: dict[str, Any], ctx: CallContext) -> dict[str, An
             summary["default_branch"] = meta.get("default_branch")
             summary["language"] = meta.get("language")
             summary["topics"] = meta.get("topics", [])
-        if hasattr(gh, "get_tree"):
-            tree = await gh.get_tree(  # type: ignore[attr-defined]
-                owner, repo, branch=branch, max_items=max_files
-            )
-            summary["tree"] = tree
+        tree = await gh.get_repo_tree(owner, repo, ref=branch or "HEAD")
+        summary["tree"] = tree[:max_files]
+        summary["file_count"] = len(tree)
     except Exception as exc:  # noqa: BLE001
         summary["error"] = str(exc)
     return summary
@@ -141,6 +139,8 @@ async def _list_skills(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]
     # stay as fallbacks for third-party managers.
     try:
         manager = manager_cls()
+        if hasattr(manager, "load_all"):
+            manager.load_all()  # a new manager is empty until told to load
         for candidate in ("list_skills", "list", "all"):
             lister = getattr(manager, candidate, None)
             if callable(lister):
@@ -175,18 +175,14 @@ async def _classify_topology(args: dict[str, Any], ctx: CallContext) -> dict[str
     topology_mod = _safe_import("gitpilot.topology_registry")
     if topology_mod is None:
         return {"available": False, "topology_id": None}
-    classify_fn = getattr(topology_mod, "classify", None) or getattr(
-        topology_mod, "classify_prompt", None
-    )
+    classify_fn = getattr(topology_mod, "classify_message", None)
     if classify_fn is None:
         return {"available": False, "topology_id": None}
     try:
         result = classify_fn(prompt)
     except Exception as exc:  # noqa: BLE001
         return {"available": False, "reason": str(exc), "topology_id": None}
-    if isinstance(result, dict):
-        return {"available": True, **result}
-    return {"available": True, "topology_id": str(result)}
+    return {"available": True, "topology_id": result.recommended, **result.to_dict()}
 
 
 # ---------------------------------------------------------------------------
@@ -277,53 +273,47 @@ async def _run_skill(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
         return {"available": False, "reason": "SkillManager unavailable"}
     try:
         manager = manager_cls()
+        if hasattr(manager, "load_all"):
+            manager.load_all()
         run_fn = getattr(manager, "run", None) or getattr(manager, "invoke", None)
         if run_fn is None:
             return {"available": False, "reason": "no run() on SkillManager"}
         result = await _maybe_await(run_fn(slug, arguments))
+        if result is None:
+            return {"available": False, "reason": f"no skill named {slug!r}"}
     except Exception as exc:  # noqa: BLE001
         return {"available": False, "reason": str(exc)}
     return {"available": True, "slug": slug, "result": result}
 
 
 async def _create_pr(args: dict[str, Any], ctx: CallContext) -> dict[str, Any]:
-    pr_mod = _safe_import("gitpilot.pr_tools") or _safe_import("gitpilot.github_pulls")
-    if pr_mod is None:
-        return {"available": False, "reason": "pr tools not loaded"}
-    create_fn = getattr(pr_mod, "create_pull_request", None) or getattr(
-        pr_mod, "create_pr", None
-    )
-    if create_fn is None:
-        return {"available": False, "reason": "no create_pr() entrypoint"}
+    """Open a pull request, never against a production branch.
+
+    This used to pick ``pr_tools.create_pull_request``, a CrewAI tool with a
+    different signature that answers with an error *string*, so a failed call
+    was reported as a success.
+    """
+    from .connector.policy import ConnectorError, Policy
+    from .github_pulls import create_pull_request
+
     try:
-        result = await _maybe_await(
-            create_fn(
-                owner=args["owner"],
-                repo=args["repo"],
-                head=args["head"],
-                base=args.get("base", "main"),
-                title=args["title"],
-                body=args.get("body", ""),
-            )
+        base = Policy.from_env().base(args.get("base"))
+        pull = await create_pull_request(
+            args["owner"],
+            args["repo"],
+            title=args["title"],
+            head=args["head"],
+            base=base,
+            body=args.get("body", ""),
         )
-    except TypeError:
-        # Older positional API.
-        try:
-            result = await _maybe_await(
-                create_fn(
-                    args["owner"],
-                    args["repo"],
-                    args["head"],
-                    args.get("base", "main"),
-                    args["title"],
-                    args.get("body", ""),
-                )
-            )
-        except Exception as exc:  # noqa: BLE001
-            return {"available": False, "reason": str(exc)}
+    except ConnectorError as exc:
+        return {"available": False, "reason": str(exc)}
     except Exception as exc:  # noqa: BLE001
         return {"available": False, "reason": str(exc)}
-    return {"available": True, "pull_request": result}
+    return {
+        "available": True,
+        "pull_request": {"number": pull["number"], "html_url": pull["html_url"]},
+    }
 
 
 # ---------------------------------------------------------------------------

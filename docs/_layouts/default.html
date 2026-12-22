@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  {% seo %}
+  <meta name="theme-color" content="#1C1C1F" />
+  <link rel="icon" type="image/svg+xml" href="{{ '/logo.svg' | relative_url }}" />
+  <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}" />
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/logo.svg' | relative_url }}" alt="" width="28" height="28" /> GitPilot</a>
+    <nav aria-label="Primary">
+      <a href="{{ '/docs/' | relative_url }}">Docs</a>
+      <a href="https://github.com/ruslanmv/gitpilot">GitHub</a>
+      <a href="https://gitpilot.ruslanmv.com">Open the app</a>
+    </nav>
+  </header>
+  <div class="page">
+    <nav class="side" aria-label="Documentation">
+      <strong>Start</strong>
+      <a href="{{ '/quickstart.html' | relative_url }}">Quick start</a>
+      <a href="{{ '/configuration.html' | relative_url }}">Configuration</a>
+      <a href="{{ '/GITHUB_SETUP.html' | relative_url }}">GitHub setup</a>
+      <a href="{{ '/GITLAB_INTEGRATION.html' | relative_url }}">GitLab integration</a>
+      <strong>Use</strong>
+      <a href="{{ '/agents.html' | relative_url }}">Agents and topologies</a>
+      <a href="{{ '/vscode/interface.html' | relative_url }}">VS Code</a>
+      <a href="{{ '/CONNECTOR.html' | relative_url }}">Claude Code and ChatGPT</a>
+      <a href="{{ '/SANDBOX.html' | relative_url }}">Sandbox</a>
+      <strong>Run and extend</strong>
+      <a href="{{ '/deploy/' | relative_url }}">Deployment</a>
+      <a href="{{ '/auth.html' | relative_url }}">Authentication</a>
+      <a href="{{ '/deploy/install-mcp.html' | relative_url }}">MCP servers</a>
+      <a href="{{ '/API_STABILITY.html' | relative_url }}">Python API</a>
+    </nav>
+    <main>
+{{ content }}
+      <p class="edit"><a href="https://github.com/ruslanmv/gitpilot/edit/ultimate/docs/{{ page.path }}">Suggest a change to this page</a></p>
+    </main>
+  </div>
+</body>
+</html>

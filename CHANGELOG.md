@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed — documentation
+
+- **Shorter README and quick start**, a new `docs/configuration.md`, and a documentation site
+  with its own navigation, page descriptions and sitemap.
+- **Contributing guide, security policy, code of conduct**, and issue and pull request forms.
+- **Corrected claims**: the default flow has three agents, approval is the default rather than
+  the only mode, and CrewAI sends telemetry unless `CREWAI_DISABLE_TELEMETRY=true` is set.
+
+### Fixed — web app
+
+- The link preview image and the sign-in illustration were left out of the Vercel deployment
+  by `.vercelignore`.
+
+### Added — connector and plugin for Claude Code, Codex and ChatGPT
+
+- **A standard MCP server**: `gitpilot mcp` (stdio), and `/mcp` on the API when
+  `GITPILOT_EXPOSE_MCP_SERVER=true`. It reads a repository at an exact commit and proposes
+  changes as draft pull requests into `ultimate`. Protected branches, workflow files and
+  credentials are refused in code. See `docs/CONNECTOR.md`.
+- **OAuth** for ChatGPT, checking tokens from your identity provider, with a user allowlist.
+- **Read CI logs** (the part that shows the error), **compare branches**, and **comment** on
+  pull requests: reviews with line comments, and replies. It never approves.
+- **Have GitPilot write the code** with OllaBridge, Claude Code, Codex or your own agent, and
+  **run the tests** on a change before proposing it. Both are off until switched on.
+- **GitLab** projects, as `gitlab:group/project`.
+- **A plugin** (`plugins/gitpilot`) for Claude Code and Codex, with skills to improve
+  GitPilot, review a change, fix CI, triage issues, prepare a release and check security.
+
+### Fixed — streamed answers shown twice
+
+- With a model that streams, the agent loop sent each answer in pieces and then again in
+  full, and the web app and VS Code appended both. The part already streamed is now left out.
+
+### Fixed — OllaBridge and Ollama running together
+
+- A chosen provider is kept. With OllaBridge selected and Ollama also running, GitPilot
+  switched to Ollama by itself and saved it. It now picks a local provider only while none
+  has been chosen.
+- When it does pick one, it checks that provider's own model, instead of leaving `llama3`
+  selected where it is not installed and failing every message.
+
+### Fixed — routes hidden behind the web app
+
+- `GET /api/ollabridge/models`, `/health` and `/normalized-health` (used by the VS Code
+  extension) and `GET /api/v2/agent/runs` always answered 404, because the web app's
+  catch-all route was registered before them. It is now the last route.
+- On shared deployments the OllaBridge lookups only contact OllaBridge Cloud, the configured
+  server or the one the user paired with, so they cannot be used to reach other addresses.
+
+### Fixed — the older `/mcp-server/mcp` tools
+
+- `list_repos`, `classify_topology` and the file tree of `describe_repo` called functions
+  that do not exist and always answered "unavailable". `list_branches` crashed.
+- `list_skills` and `run_skill` never loaded any skill.
+- `create_pr` reported failures as success. It now refuses `master` and `main`, and targets
+  the development branch by default.
+- A mutation token different from the read token was always refused.
+
 ## [0.2.9]
 
 ### Fixed — RAG dependency and CI type check

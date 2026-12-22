@@ -631,6 +631,14 @@ def autoconfigure_local_provider(force: bool = False) -> AppSettings:
     return _autoconfigure_now()
 
 
+def _provider_was_chosen() -> bool:
+    """True when a person or the deployment picked the provider: saved settings
+    or the environment, as opposed to the built-in default."""
+    return CONFIG_FILE.exists() or bool(
+        os.getenv("GITPILOT_PROVIDER") or os.getenv("OLLABRIDGE_BASE_URL")
+    )
+
+
 def _autoconfigure_now() -> AppSettings:
     """The probe itself. Blocking; call it off the event loop."""
     global _settings  # noqa: PLW0602
@@ -658,8 +666,10 @@ def _autoconfigure_now() -> AppSettings:
         current_model = _settings.get_effective_model()
         changed = False
 
-        # Only auto-switch among local providers.
-        auto_switch_allowed = current in (
+        # Only auto-switch among local providers, and only while nobody has
+        # chosen one. Someone who picked OllaBridge used to be moved to Ollama,
+        # and the move saved, as soon as Ollama was running too.
+        auto_switch_allowed = not _provider_was_chosen() and current in (
             LLMProvider.ollama,
             LLMProvider.ollabridge,
         )
@@ -678,6 +688,8 @@ def _autoconfigure_now() -> AppSettings:
         if preferred in available and preferred != current:
             _settings.provider = preferred
             current = preferred
+            # The new provider has its own model, which may not be installed.
+            current_model = _settings.get_effective_model()
             changed = True
 
         selected_provider = _settings.provider

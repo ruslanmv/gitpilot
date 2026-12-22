@@ -418,6 +418,17 @@ try:
 except Exception:  # noqa: BLE001
     logger.exception("GitPilot MCP server failed to mount; check env config")
 
+# The standard MCP connector for Claude Code, Codex and ChatGPT (docs/CONNECTOR.md).
+# Same switch as above; it refuses to mount unless authentication and the
+# repository allowlist are configured.
+if os.getenv("GITPILOT_EXPOSE_MCP_SERVER", "").strip().lower() in {"1", "true", "yes", "y", "on"}:
+    try:
+        from .connector.http import mount as _mount_connector
+
+        _mount_connector(app)
+    except Exception as _exc:  # noqa: BLE001 - the rest of the API must still start
+        logger.error("GitPilot connector is not available at /mcp: %s", _exc)
+
 # ============================================================================
 # CORS Configuration
 # ============================================================================
@@ -4781,17 +4792,8 @@ async def index():
     )
 
 
-@app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
-async def catch_all_spa_routes(full_path: str):
-    """
-    Serve the web app for its client-side routes (``/auth``, ...).
-
-    API paths get a JSON 404; root build files (``favicon.svg``, ...) are
-    served as files; dotfiles and other file-like paths that do not exist
-    (``/.env``, ``/wp-login.php``) get a plain 404 instead of the app page.
-    See :func:`gitpilot.web_static.spa_response`.
-    """
-    return spa_response(full_path, STATIC_DIR)
+# The SPA catch-all is registered at the end of this module: see
+# ``catch_all_spa_routes`` below.
 
 # ---------------------------------------------------------------------------
 # OllaBridge Cloud Extension (additive, non-destructive)
@@ -5491,3 +5493,26 @@ async def v2_session_websocket(websocket: WebSocket, session_id: str):
         except ImportError:  # pragma: no cover - stripped runtime
             pass
         _remove_bus(session_id)
+
+
+# ============================================================================
+# SPA catch-all: keep this the LAST route in the module.
+#
+# Starlette matches routes in registration order, so ``/{full_path:path}``
+# answers every GET registered after it. It used to sit mid-module, and
+# ``GET /api/v2/agent/runs`` and the OllaBridge proxy's GETs were unreachable.
+# Add new routes above this block.
+# ============================================================================
+
+
+@app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
+async def catch_all_spa_routes(full_path: str):
+    """
+    Serve the web app for its client-side routes (``/auth``, ...).
+
+    API paths get a JSON 404; root build files (``favicon.svg``, ...) are
+    served as files; dotfiles and other file-like paths that do not exist
+    (``/.env``, ``/wp-login.php``) get a plain 404 instead of the app page.
+    See :func:`gitpilot.web_static.spa_response`.
+    """
+    return spa_response(full_path, STATIC_DIR)

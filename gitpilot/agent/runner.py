@@ -990,9 +990,26 @@ def _bus_bridge(
     before. The factories take named arguments and drop anything they were not
     written to expect, so tagging the payload on the way in silently loses it;
     that is how the first draft of subagent nesting produced no nested events.
+
+    Clients append every ``text_delta``. The loop streams a turn's text and then
+    reports the whole of it as ``agent_message``, so what was already streamed is
+    left out here; otherwise each streamed answer is shown twice.
     """
+    streamed = ""
 
     async def emit(event_type: str, payload: Dict[str, Any]) -> None:
+        nonlocal streamed
+        if event_type == "iteration":
+            streamed = ""
+        elif event_type == "text_delta":
+            streamed += str(payload.get("text") or "")
+        elif event_type == "agent_message":
+            sent, streamed = streamed.strip(), ""
+            text = str(payload.get("text") or "").strip()
+            if sent and text.startswith(sent):
+                if text == sent:
+                    return
+                payload = {**payload, "text": text[len(sent):]}
         factory = _EVENT_FACTORIES.get(event_type)
         if factory is not None:
             try:

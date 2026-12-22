@@ -3,17 +3,47 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>GitPilot — The first open-source multi-agent AI coding assistant.</title>
-  <meta name="description" content="GitPilot orchestrates specialized AI agents in configurable topologies (routing, ReAct + subagents, task pipelines). They read your repo, plan safe changes, write code, run tests, and wait for your approval. Open source, any LLM, free with Ollama." />
+  <title>GitPilot: open-source multi-agent AI coding assistant for GitHub and GitLab</title>
+  <meta name="description" content="GitPilot reads your repository, plans a change, writes and tests the code, and opens the pull request. You approve each step. Open source, works with OpenAI, Claude, watsonx or local models with Ollama." />
+  <meta name="author" content="Ruslan Magana Vsevolodovna" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="theme-color" content="#1C1C1F" />
+  <link rel="canonical" href="https://ruslanmv.com/gitpilot/" />
 
   <!-- Open Graph -->
-  <meta property="og:title" content="GitPilot — Multi-Agent AI Coding Assistant" />
-  <meta property="og:description" content="Specialized AI agents collaborate on every task in configurable topologies. Not a chatbot — a team. Open source, any LLM, you approve every change." />
+  <meta property="og:site_name" content="GitPilot" />
+  <meta property="og:title" content="GitPilot: open-source multi-agent AI coding assistant" />
+  <meta property="og:description" content="It plans the change, writes and tests the code, and opens the pull request. You approve each step. Any LLM, including local models." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://ruslanmv.github.io/gitpilot/" />
-  <meta property="og:image" content="./logo.svg" />
+  <meta property="og:url" content="https://ruslanmv.com/gitpilot/" />
+  <meta property="og:image" content="https://ruslanmv.com/gitpilot/assets/social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="GitPilot, the open-source multi-agent AI coding assistant for GitHub and GitLab" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://ruslanmv.com/gitpilot/assets/social-preview.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "GitPilot",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Windows, macOS, Linux, Web",
+    "description": "Open-source multi-agent AI coding assistant for GitHub and GitLab. It plans changes, writes and tests code, and opens pull requests with your approval.",
+    "url": "https://ruslanmv.com/gitpilot/",
+    "image": "https://ruslanmv.com/gitpilot/assets/social-preview.png",
+    "downloadUrl": "https://pypi.org/project/gitcopilot/",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "author": { "@type": "Person", "name": "Ruslan Magana Vsevolodovna", "url": "https://ruslanmv.com" },
+    "sameAs": [
+      "https://github.com/ruslanmv/gitpilot",
+      "https://pypi.org/project/gitcopilot/",
+      "https://marketplace.visualstudio.com/items?itemName=ruslanmv.gitpilot-vscode"
+    ]
+  }
+  </script>
 
   <link rel="icon" type="image/svg+xml" href="./logo.svg" />
   <link rel="stylesheet" href="./assets/landing.css" />
@@ -36,6 +66,7 @@
         <a href="#how">How it works</a>
         <a href="#quickstart">Install</a>
         <a href="#providers">Providers</a>
+        <a href="./docs/">Docs</a>
         <a href="https://github.com/ruslanmv/gitpilot" rel="noopener">GitHub</a>
         <a class="btn btn--primary btn--sm" href="#quickstart">Get started</a>
       </nav>
@@ -48,20 +79,18 @@
       <div class="hero__copy">
         <span class="chip">
           <span class="chip__dot" aria-hidden="true"></span>
-          Open source &middot; Apache 2.0 &middot; v0.2.6
+          Open source &middot; Apache 2.0
         </span>
 
         <h1 class="hero__title">
-          Not a chatbot.<br />
-          <span class="accent-gradient">A team of AI agents that code together.</span>
+          The AI coding assistant<br />
+          <span class="accent-gradient">that shows you the plan first.</span>
         </h1>
 
         <p class="hero__sub">
-          Most AI coding tools are a single model guessing at your codebase.
-          GitPilot orchestrates <strong>specialized agents</strong> &mdash; Explorer, Planner, Coder, Reviewer and more &mdash;
-          in configurable topologies that collaborate on every task. They read your repo, draft a plan, write the code, run your tests, and
-          <strong>wait for your approval</strong> before touching a single file.
-          Any LLM. Free and local with Ollama. Enterprise-ready.
+          Describe a change to your GitHub or GitLab repository. GitPilot's agents read the code, write a plan,
+          make the change and run your tests, and <strong>ask before they touch a file</strong>.
+          Use any LLM, or run it free with local models on Ollama.
         </p>
 
         <div class="hero__ctas">
@@ -75,9 +104,9 @@
         </div>
 
         <ul class="hero__meta" aria-label="Highlights">
-          <li><span>854</span> tests passing</li>
-          <li><span>3</span> surfaces: Web &middot; VS Code &middot; CLI</li>
-          <li><span>5+</span> LLM providers</li>
+          <li><span>10</span> specialized agents</li>
+          <li><span>4</span> ways in: Web &middot; VS Code &middot; CLI &middot; MCP</li>
+          <li><span>Any</span> LLM provider</li>
         </ul>
       </div>
 
@@ -110,9 +139,9 @@
   <section id="features" class="section">
     <div class="container">
       <header class="section__head">
-        <span class="eyebrow">Why multi-agent matters</span>
-        <h2>A single chatbot guesses. A team of agents delivers.</h2>
-        <p class="section__sub">Specialized AI agents share context, divide work, and check each other &mdash; the same pattern elite engineering teams use, automated at machine speed.</p>
+        <span class="eyebrow">Why GitPilot</span>
+        <h2>Built to be checked, not just trusted.</h2>
+        <p class="section__sub">Specialized agents divide the work, and every step is something you can read, approve or undo.</p>
       </header>
 
       <ul class="features">
@@ -129,7 +158,7 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </div>
           <h3>Approval on every edit</h3>
-          <p>Inline diffs in VS Code and the web app. One click to apply, one click to revert &mdash; nothing touches disk without your consent.</p>
+          <p>Inline diffs in VS Code and the web app. One click to apply, one click to revert. In the default mode nothing is written without your approval.</p>
         </li>
 
         <li class="feature">
@@ -137,7 +166,7 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
           </div>
           <h3>Any LLM, any host</h3>
-          <p>OpenAI, Claude, Ollama, Watsonx and OllaBridge out of the box. Swap providers in settings &mdash; no code change.</p>
+          <p>OpenAI, Claude, watsonx, Ollama, OllaBridge, Open WebUI and any OpenAI-compatible endpoint. Swap providers in settings &mdash; no code change.</p>
         </li>
 
         <li class="feature">
@@ -153,15 +182,15 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg>
           </div>
           <h3>Smart commits &amp; PRs</h3>
-          <p>AI-written commit messages, PR descriptions and summaries &mdash; stitched together from the plan and the diff, not hallucinated.</p>
+          <p>Commit messages and pull request descriptions written from the plan and the diff.</p>
         </li>
 
         <li class="feature">
           <div class="feature__icon" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </div>
-          <h3>Local-first &amp; private</h3>
-          <p>Run the whole stack on your laptop with Ollama. No telemetry, no data leaves your machine unless you tell it to.</p>
+          <h3>Works with local models</h3>
+          <p>Run GitPilot with Ollama and your code and prompts go to a model on your own computer.</p>
         </li>
       </ul>
     </div>
@@ -171,31 +200,31 @@
   <section id="how" class="section section--alt">
     <div class="container">
       <header class="section__head">
-        <span class="eyebrow">The multi-agent pipeline</span>
-        <h2>A team of agents. One mission. You stay in command.</h2>
-        <p class="section__sub">Each agent is a specialist. Together they do what no single model can: understand your repo deeply, plan safely, execute precisely, and catch their own mistakes.</p>
+        <span class="eyebrow">How it works</span>
+        <h2>Explore, plan, code. Review when you want it.</h2>
+        <p class="section__sub">A router picks the agents a request needs. A normal change uses the first three; add the Reviewer by choosing a topology that includes it.</p>
       </header>
 
       <ol class="steps">
         <li class="step">
           <span class="step__num">01</span>
           <h3>Explorer</h3>
-          <p>Reads your full repo: file tree, git history, tests, dependencies, README. Builds the context the other agents need to make real decisions &mdash; not guesses.</p>
+          <p>Reads the file tree, git history, tests, dependencies and README to build the context the other agents need.</p>
         </li>
         <li class="step">
           <span class="step__num">02</span>
           <h3>Planner</h3>
-          <p>Drafts a safe, step-by-step plan with line-level diffs. Surfaces risks and trade-offs before a single file is touched. You review and approve.</p>
+          <p>Writes a step-by-step plan with the files it will touch and the risks. You review and approve it.</p>
         </li>
         <li class="step">
           <span class="step__num">03</span>
           <h3>Coder</h3>
-          <p>Edits files, runs your test suite, self-corrects on failure. Iterates until the build passes. Every risky action waits for your explicit OK.</p>
+          <p>Edits files, runs your tests and fixes what fails. By default every risky action waits for your approval.</p>
         </li>
         <li class="step">
           <span class="step__num">04</span>
           <h3>Reviewer</h3>
-          <p>Validates the output against the original plan, re-runs tests, and writes a commit message and PR summary ready to ship.</p>
+          <p>Checks the change for security, quality and test coverage, and ranks what it finds by severity.</p>
         </li>
       </ol>
     </div>
@@ -206,8 +235,8 @@
     <div class="container">
       <header class="section__head">
         <span class="eyebrow">Install</span>
-        <h2>Up and running in under a minute.</h2>
-        <p class="section__sub">Pick the surface you live in. All three share the same sessions, the same settings and the same brand.</p>
+        <h2>Install GitPilot</h2>
+        <p class="section__sub">Pick where you work. They all share the same backend.</p>
       </header>
 
       <div class="tabs" data-tabs>
@@ -221,9 +250,9 @@
 
         <div class="tabs__panels">
           <div class="tabs__panel is-active" role="tabpanel" data-panel="web">
-            <p class="tabs__note">Zero install &mdash; nothing to set up. Just open the hosted app.</p>
+            <p class="tabs__note">Nothing to install. Open the hosted app.</p>
             <p><a class="btn btn--primary" href="https://gitpilot.ruslanmv.com" rel="noopener">Open the web app &rarr;</a></p>
-            <p class="tabs__hint">Runs in your browser at <a href="https://gitpilot.ruslanmv.com" rel="noopener">gitpilot.ruslanmv.com</a> &mdash; same sessions, settings and approvals as the CLI and VS Code. Nothing to install.</p>
+            <p class="tabs__hint">Runs in your browser at <a href="https://gitpilot.ruslanmv.com" rel="noopener">gitpilot.ruslanmv.com</a>.</p>
           </div>
 
           <div class="tabs__panel" role="tabpanel" data-panel="pypi" hidden>
@@ -239,10 +268,9 @@ gitpilot serve</code></pre>
           <div class="tabs__panel" role="tabpanel" data-panel="vscode" hidden>
             <p class="tabs__note">The recommended experience for day-to-day coding.</p>
             <ol class="list-ordered">
-              <li>Open VS Code &rarr; Extensions</li>
-              <li>Search for <strong>"GitPilot Workspace"</strong></li>
+              <li>Install <a href="https://marketplace.visualstudio.com/items?itemName=ruslanmv.gitpilot-vscode" rel="noopener">GitPilot from the Marketplace</a></li>
               <li>Click the GitPilot icon in the sidebar</li>
-              <li>Choose your LLM provider &mdash; done</li>
+              <li>Choose your AI provider</li>
             </ol>
             <p class="tabs__hint">The extension talks to the same backend as the web app, so your sessions, approvals and settings stay in sync.</p>
           </div>
@@ -280,15 +308,16 @@ make run</code></pre>
       <header class="section__head section__head--center">
         <span class="eyebrow">Any provider</span>
         <h2>Bring your own model.</h2>
-        <p class="section__sub">GitPilot ships with adapters for the five providers teams actually deploy in production. Change providers in settings &mdash; no code change, no restart.</p>
+        <p class="section__sub">Change the provider in settings, without changing code.</p>
       </header>
 
       <ul class="providers">
         <li><strong>Ollama</strong><span>Local &middot; free</span></li>
-        <li><strong>OllaBridge</strong><span>Cloud Ollama &middot; free</span></li>
-        <li><strong>OpenAI</strong><span>GPT-4o, o-series</span></li>
-        <li><strong>Anthropic</strong><span>Claude Sonnet / Opus</span></li>
-        <li><strong>IBM Watsonx</strong><span>Enterprise</span></li>
+        <li><strong>OllaBridge</strong><span>Free</span></li>
+        <li><strong>OpenAI</strong><span>API key</span></li>
+        <li><strong>Anthropic</strong><span>API key</span></li>
+        <li><strong>IBM watsonx</strong><span>API key</span></li>
+        <li><strong>Open WebUI</strong><span>Self-hosted</span></li>
       </ul>
     </div>
   </section>
@@ -297,8 +326,8 @@ make run</code></pre>
   <section class="cta">
     <div class="container cta__inner">
       <div>
-        <h2>Stop chatting with a chatbot. Start working with a team of agents.</h2>
-        <p>Open source. Apache 2.0. A team of agents, any LLM, you approve every change. Your repo, your rules.</p>
+        <h2>Try it on one of your repositories.</h2>
+        <p>Open source under Apache 2.0. Use any LLM and approve every change.</p>
       </div>
       <div class="cta__actions">
         <a class="btn btn--primary" href="#quickstart">Install GitPilot</a>
@@ -316,9 +345,11 @@ make run</code></pre>
       </div>
       <nav class="footer__links" aria-label="Footer">
         <a href="https://github.com/ruslanmv/gitpilot" rel="noopener">GitHub</a>
+        <a href="./docs/">Docs</a>
+        <a href="./CONNECTOR.html">Claude Code and ChatGPT</a>
         <a href="https://pypi.org/project/gitcopilot/" rel="noopener">PyPI</a>
         <a href="https://github.com/ruslanmv/gitpilot/issues" rel="noopener">Issues</a>
-        <a href="https://github.com/ruslanmv/gitpilot/blob/main/LICENSE" rel="noopener">License</a>
+        <a href="https://github.com/ruslanmv/gitpilot/blob/master/LICENSE" rel="noopener">License</a>
       </nav>
       <p class="footer__credit">
         &copy; <span id="year">2026</span> GitPilot &middot; Made by

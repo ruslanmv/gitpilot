@@ -255,6 +255,15 @@ Counts come from the backend when it supplies them, and are otherwise read off
 the diff preview. The per-file rows, with **Open** and **Diff**, are still
 underneath.
 
+### Applying a change
+
+When you ask for new or edited files, the answer carries structured edits, not only text.
+**Apply Patch** writes them to your workspace and opens the first file; **Revert** undoes
+them. Paths outside the workspace, such as `../` or absolute paths, are rejected.
+
+In a folder without a GitHub or GitLab remote, the model writes the edits directly. In a
+connected repository, the Explorer, Planner and Coder agents do.
+
 ### Everything else in the transcript
 
 - **Timestamps appear on hover.** A column of times down the right-hand edge is

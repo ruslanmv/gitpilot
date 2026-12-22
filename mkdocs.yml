@@ -1,9 +1,15 @@
 site_name: GitPilot
-site_description: Open-source multi-agent AI coding assistant.
+site_url: https://ruslanmv.com/gitpilot/
+site_description: Open-source multi-agent AI coding assistant for GitHub and GitLab. It plans changes, writes and tests code, and opens pull requests with your approval.
 site_author: Ruslan Magana Vsevolodovna
 repo_url: https://github.com/ruslanmv/gitpilot
-edit_uri: edit/main/docs/
+edit_uri: edit/ultimate/docs/
 docs_dir: docs
+# Used by the public site, which GitHub Pages builds with Jekyll.
+exclude_docs: |
+  /index.html
+  /_config.yml
+  /_layouts/
 
 theme:
   name: material
@@ -45,8 +51,20 @@ markdown_extensions:
 
 nav:
   - Home: index.md
-  - Quickstart: quickstart.md
-  - Agents & topologies: agents.md
+  - Start:
+      - Quick start: quickstart.md
+      - Configuration: configuration.md
+      - GitHub setup: GITHUB_SETUP.md
+      - GitLab integration: GITLAB_INTEGRATION.md
+      - Ports: PORTS.md
+  - Use:
+      - Agents and topologies: agents.md
+      - Claude Code, Codex and ChatGPT: CONNECTOR.md
+      - AI coders: AI_CODERS.md
+      - Sandbox: SANDBOX.md
+      - Approving commands: sandbox-approval-flow.md
+      - Large files: large-files.md
+      - Commit attribution: commit-attribution.md
   - VS Code:
       - The interface: vscode/interface.md
       - AI provider setup: vscode/ai-providers.md
@@ -54,8 +72,6 @@ nav:
       - MCP servers: vscode/mcp-servers.md
       - Testing locally: vscode/local-testing.md
       - Troubleshooting: vscode/troubleshooting.md
-  - Upgrade catalogue: UPGRADES.md
-  - API stability: API_STABILITY.md
   - Deploy:
       - deploy/index.md
       - Docker: deploy/docker.md
@@ -66,22 +82,25 @@ nav:
       - Vercel testing: deploy/vercel-testing.md
       - Quick deploy: deploy/quick.md
       - Production: deploy/production.md
-      - Production (MCP): deploy/production-mcp.md
+      - Production with MCP: deploy/production-mcp.md
+      - gitpilot.ruslanmv.com: deploy/gitpilot-ruslanmv-com.md
       - Install MCP: deploy/install-mcp.md
+      - MCP authentication: MCP_AUTH.md
+      - Authentication and sessions: auth.md
+  - Reference:
+      - Python API: API_STABILITY.md
+      - Repair API: contracts/repair-api.md
+      - Sandbox providers: contracts/sandbox-provider.md
+      - Upgrade catalogue: UPGRADES.md
+      - Ecosystem compatibility: matrix-ecosystem-compatibility.md
   - Contributing:
       - Packaging: contributing/packaging.md
       - Frontend reference: contributing/frontend-code-reference.md
-  - Shipped history: history.md
-  - Ecosystem compatibility: matrix-ecosystem-compatibility.md
-  - The v4 engine:
-      - Design: upgrade-plan-v4-agentic-runtime.md
-      - Batch plan: upgrade-v4-batches.md
-  - Other:
-      - GitHub setup: GITHUB_SETUP.md
-      - GitLab integration: GITLAB_INTEGRATION.md
-      - Authentication and sessions: auth.md
+      - Engine design: upgrade-plan-v4-agentic-runtime.md
+      - Engine batch plan: upgrade-v4-batches.md
       - Sign-in page design: LOGIN_DESIGN.md
       - Enterprise login: ENTERPRISE_LOGIN.md
+      - Shipped history: history.md
       - Patch notes: patch-notes.md
 
 extra:

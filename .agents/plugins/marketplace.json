@@ -1,0 +1,11 @@
+{
+  "name": "gitpilot-tools",
+  "plugins": [
+    {
+      "name": "gitpilot",
+      "source": { "source": "local", "path": "./plugins/gitpilot" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
