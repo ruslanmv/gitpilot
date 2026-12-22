@@ -1,236 +1,79 @@
-# GitPilot - Quick Start Guide
+# Quick start
 
-Get started with GitPilot in **2 minutes**!
+Install GitPilot, choose an AI model, and make a first change to a repository.
 
-## 🚀 Fastest Way to Start (Personal Access Token)
+## 1. Install and start
 
-### Step 1: Generate GitHub Token
-
-1. Go to: https://github.com/settings/tokens/new?scopes=repo,user:email
-2. Click **"Generate token"**
-3. Copy the token (starts with `ghp_`)
-
-### Step 2: Configure GitPilot
+You need Python 3.11 or 3.12.
 
 ```bash
-# Create .env file
-cp .env.template .env
-
-# Add your token
-echo "GITPILOT_GITHUB_TOKEN=ghp_your_token_here" >> .env
+pip install gitcopilot
+gitpilot serve
 ```
 
-### Step 3: Start GitPilot
+Open <http://localhost:8000>. The package is called `gitcopilot`; the command is `gitpilot`.
+
+If port 8000 is busy, GitPilot takes the next free one and prints the address. See
+[Ports](PORTS.md).
+
+## 2. Choose a model
+
+For a free model on your own computer, install [Ollama](https://ollama.com) and download one:
 
 ```bash
-gitpilot serve --open
+ollama pull llama3
 ```
 
-**That's it!** GitPilot will open in your browser and you're ready to go.
+Then choose **Ollama** in GitPilot's settings. To use OpenAI, Claude, watsonx or another
+provider, choose it there and enter your key. The same settings exist as
+[environment variables](configuration.md).
 
----
+## 3. Connect GitHub or GitLab
 
-## 🏢 Enterprise Setup (GitHub App) - Like Claude Code
+Skip this step to work only with a local folder.
 
-For teams and organizations, use GitHub App installation for better security and user management.
+The quickest way is a personal access token. Create one on
+[GitHub](https://github.com/settings/tokens/new?scopes=repo,user:email), and put it in a
+`.env` file in the folder you start GitPilot from:
 
-### What You'll See
-
-When you start GitPilot without a token, you'll see this installation dialog:
-
-```
-┌─────────────────────────────────────────────┐
-│                                             │
-│                    [GP]                     │
-│                                             │
-│       Install GitPilot GitHub App           │
-│                                             │
-│  The GitPilot GitHub app must be           │
-│  installed in your repositories to         │
-│  use GitPilot.                              │
-│                                             │
-│  ❌ GitHub app is not installed             │
-│                                             │
-│  Steps:                                     │
-│  1️⃣ Install GitPilot App                    │
-│     Grant GitPilot access                   │
-│                                             │
-│  2️⃣ Authenticate Your Account               │
-│     Sign in to start using GitPilot         │
-│                                             │
-│     [ Install GitPilot → ]                  │
-│                                             │
-└─────────────────────────────────────────────┘
-```
-
-### Installation Flow
-
-1. **Click "Install GitPilot →"**
-   - Opens GitHub in your browser
-   - Shows app installation page
-
-2. **Select Repositories**
-   - Choose "Only select repositories"
-   - Select the repos you want to use with GitPilot
-   - Click green **"Install"** button
-
-3. **Return to GitPilot**
-   - Come back to the GitPilot window
-   - Click **"Check status"** button
-   - Wait for verification
-
-4. **Start Using!**
-   - Once installed, automatically logged in
-   - Can now select repositories and start working
-
----
-
-## 🎯 What Each Method Gives You
-
-| Feature | Personal Access Token | GitHub App |
-|---------|----------------------|------------|
-| **Setup Time** | 2 minutes | 5 minutes |
-| **Best For** | Personal use, testing | Teams, organizations |
-| **User Experience** | Enter token once | Install app → auto-login |
-| **Security** | Token in .env | Per-repo permissions |
-| **Team Sharing** | Share tokens (not recommended) | Each user installs |
-| **Like Claude Code** | ❌ | ✅ |
-
----
-
-## 📝 Troubleshooting
-
-### "GitHub app is not installed"
-
-**Solution:**
-1. Make sure you completed the installation on GitHub
-2. Click "Check status" button
-3. Wait 10-20 seconds and try again
-
-### "Authentication not configured"
-
-**Solution:**
-Add a Personal Access Token to `.env`:
 ```bash
 GITPILOT_GITHUB_TOKEN=ghp_your_token_here
 ```
 
-### Can't see any repositories
+Restart GitPilot. Keep `.env` out of version control.
 
-**Solution:**
-- Token/App needs `repo` and `user:email` scopes
-- Make sure app is installed to the repositories you want to access
-- For GitHub App: Go to https://github.com/settings/installations and check which repos have access
+| Method | Best for | Set |
+|---|---|---|
+| Personal access token | One person, trying it out | `GITPILOT_GITHUB_TOKEN` |
+| GitHub App | Teams; access is granted per repository | `GITHUB_APP_ID`, `GITHUB_APP_SLUG` |
+| OAuth app | Your own sign-in setup | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` |
 
----
+Details: [GitHub setup](GITHUB_SETUP.md), [GitLab integration](GITLAB_INTEGRATION.md).
 
-## 🔧 Configuration Options
+## 4. Make a change
 
-GitPilot supports three authentication methods (in priority order):
+1. Select a repository.
+2. Ask a question to get to know it: *"Where is the authentication logic?"*
+3. Ask for a change: *"Add input validation to the login form."*
+4. Read the plan. It lists every file that will be created, changed or deleted.
+5. Approve it. By default GitPilot also asks before each risky action.
 
-### 1. GitHub App (Recommended for Teams)
+## If something goes wrong
 
-```bash
-GITHUB_APP_ID=123456
-GITHUB_APP_SLUG=gitpilot
-```
+**"GitHub app is not installed".** Finish the installation on GitHub, wait a few seconds,
+then click **Check status**.
 
-**When to use:** Enterprise environments, teams, Claude Code-style experience
+**"Authentication not configured".** Set `GITPILOT_GITHUB_TOKEN` as shown above and restart.
 
-### 2. Personal Access Token (Recommended for Quick Start)
+**No repositories in the list.** The token needs the `repo` and `user:email` scopes. With
+the GitHub App, check which repositories it may use in your
+[installations](https://github.com/settings/installations).
 
-```bash
-GITPILOT_GITHUB_TOKEN=ghp_xxxxxxxxxxxx
-```
+**Anything else.** Run `gitpilot doctor` to check the installation, or
+[open an issue](https://github.com/ruslanmv/gitpilot/issues).
 
-**When to use:** Personal use, testing, quick start, CLI usage
+## Next
 
-### 3. OAuth App (Advanced)
-
-```bash
-GITHUB_CLIENT_ID=Iv1.xxxxx
-GITHUB_CLIENT_SECRET=xxxxx
-GITHUB_REDIRECT_URI=http://localhost:8000/api/auth/callback
-```
-
-**When to use:** Custom SSO, enterprise auth, advanced setups
-
----
-
-## 🎨 What You'll See After Login
-
-Once authenticated, you'll see:
-
-```
-┌─────────────────────────────────────────────────────┐
-│ [GP] GitPilot                      👤 @yourname      │
-├─────────────────────────────────────────────────────┤
-│                                                      │
-│  📁 Workspace      🔄 Agent Flow      ⚙️ Settings    │
-│                                                      │
-│  Search repositories...          [Search]           │
-│                                                      │
-│  📦 yourname/repo1               Private            │
-│  📦 yourname/repo2               Public             │
-│  📦 organization/repo3           Private            │
-│                                                      │
-│  [Select a repository to start]                     │
-│                                                      │
-└─────────────────────────────────────────────────────┘
-```
-
----
-
-## 🚦 Next Steps
-
-After logging in:
-
-1. **Select a Repository**
-   - Search for your repo
-   - Click to select it
-
-2. **Ask Questions**
-   - "What does this codebase do?"
-   - "Where is the authentication logic?"
-   - "Find all API endpoints"
-
-3. **Generate Plans**
-   - "Add a dark mode feature"
-   - "Fix the login bug in UserAuth.js"
-   - "Refactor the API client"
-
-4. **Execute Changes**
-   - Review the AI-generated plan
-   - Click "Execute" to apply changes
-   - GitPilot commits directly to your repo
-
----
-
-## 📚 Full Documentation
-
-- **GitHub Setup:** `docs/GITHUB_SETUP.md`
-- **Enterprise Login:** `docs/ENTERPRISE_LOGIN.md`
-- **Environment Config:** `.env.template`
-
----
-
-## 💬 Need Help?
-
-- Check logs: `~/.gitpilot/logs/`
-- Enable debug: `GITPILOT_DEBUG=true` in `.env`
-- GitHub issues: https://github.com/ruslanmv/gitpilot/issues
-
----
-
-**Ready to start?** Just run:
-
-```bash
-# Quickstart with PAT
-echo "GITPILOT_GITHUB_TOKEN=ghp_your_token" >> .env
-gitpilot serve --open
-
-# Or let GitPilot guide you through GitHub App installation
-gitpilot serve --open
-```
-
-Happy coding with GitPilot! 🚀
+- [Agents and topologies](agents.md): add a review or pull request step to every task
+- [VS Code](vscode/interface.md): use GitPilot in your editor
+- [Claude Code, Codex and ChatGPT](CONNECTOR.md): use GitPilot from another agent

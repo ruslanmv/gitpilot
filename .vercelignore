@@ -21,8 +21,8 @@ docs/
 frontend/node_modules/
 frontend/src/
 
-# Assets and media
-assets/
+# Assets and media (the root folder only: frontend/public/assets is served)
+/assets/
 *.mov
 *.mp4
 *.gif
@@ -32,6 +32,8 @@ assets/
 !gitpilot/web/**/*.png
 !gitpilot/web/**/*.jpg
 !gitpilot/web/**/*.svg
+# Link previews of the web app use this image
+!frontend/public/og-image.png
 
 # Development tools
 .git/

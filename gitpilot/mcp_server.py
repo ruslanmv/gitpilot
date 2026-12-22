@@ -30,6 +30,7 @@ mirrors what the HomePilot wizard expects.
 from __future__ import annotations
 
 import asyncio
+import hmac
 import logging
 import os
 import time
@@ -262,7 +263,10 @@ TOOL_CATALOG: tuple[ToolSpec, ...] = (
                 "owner": {"type": "string"},
                 "repo": {"type": "string"},
                 "head": {"type": "string"},
-                "base": {"type": "string", "default": "main"},
+                "base": {
+                    "type": "string",
+                    "description": "Target branch; defaults to the development branch",
+                },
                 "title": {"type": "string"},
                 "body": {"type": "string"},
             },
@@ -299,7 +303,14 @@ def authorize(
     if not bearer or not bearer.startswith("Bearer "):
         raise AuthError("Missing bearer token")
     presented = bearer.removeprefix("Bearer ").strip()
-    if presented != config.auth_token:
+    is_mutation_token = bool(config.mutation_token) and hmac.compare_digest(
+        presented.encode(), config.mutation_token.encode()
+    )
+    # The mutation token includes read access. It used to be refused here, so a
+    # separate mutation token (the documented setup) could never be used.
+    if not is_mutation_token and not hmac.compare_digest(
+        presented.encode(), config.auth_token.encode()
+    ):
         raise AuthError("Invalid bearer token")
 
     if scope == SCOPE_MUTATION:
@@ -307,7 +318,7 @@ def authorize(
             raise ScopeError(
                 "Mutation tools disabled (set GITPILOT_MCP_SERVER_ALLOW_MUTATION=true)"
             )
-        if not config.mutation_token or presented != config.mutation_token:
+        if not is_mutation_token:
             raise ScopeError(
                 "Mutation tools require GITPILOT_MCP_SERVER_MUTATION_TOKEN"
             )

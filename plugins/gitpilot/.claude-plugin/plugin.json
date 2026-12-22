@@ -1,0 +1,9 @@
+{
+  "name": "gitpilot",
+  "version": "0.2.0",
+  "description": "Improve GitPilot from your coding agent: connector, contribution workflow and review.",
+  "author": { "name": "Ruslan Magana Vsevolodovna" },
+  "homepage": "https://github.com/ruslanmv/gitpilot/blob/ultimate/docs/CONNECTOR.md",
+  "repository": "https://github.com/ruslanmv/gitpilot",
+  "license": "Apache-2.0"
+}

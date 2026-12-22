@@ -778,3 +778,7 @@ a:hover { color: var(--accent); }
   * { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* The navigation link colour must not override the button's. */
+.nav__links .btn--primary,
+.nav__links .btn--primary:hover { color: #fff; }

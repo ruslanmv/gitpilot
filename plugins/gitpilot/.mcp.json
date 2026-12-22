@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "gitpilot": {
+      "command": "gitpilot",
+      "args": ["mcp"]
+    }
+  }
+}

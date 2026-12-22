@@ -56,6 +56,27 @@ def _pair_base_url(raw: str) -> str:
     return base
 
 
+def _probe_base_url(raw: str) -> str:
+    """The server a model or health lookup may contact.
+
+    These routes return what the server answers, so on a shared deployment a
+    caller must not choose any address: only OllaBridge Cloud, and the server
+    that is configured or that the caller paired with.
+    """
+    from .auth.deployment import multi_user
+    from .ollabridge_auth import OLLABRIDGE_CLOUD_URL, normalize_base_url, resolve
+    from .settings import get_settings
+
+    base = normalize_base_url(raw)
+    if multi_user():
+        known = {OLLABRIDGE_CLOUD_URL, resolve(get_settings())[0]}
+        if base not in {normalize_base_url(url) for url in known}:
+            raise HTTPException(
+                status_code=400, detail="Pair with this OllaBridge server before using it here."
+            )
+    return base
+
+
 def _client_block() -> dict:
     """How GitPilot names itself in the user's OllaBridge device list."""
     from . import __version__
@@ -193,7 +214,7 @@ class OllaBridgeNormalizedHealth(BaseModel):
 @router.get("/models", response_model=ModelsResponse)
 async def proxy_models(base_url: str = "https://app.ollabridge.com", api_key: str = ""):
     """Proxy model listing request to an OllaBridge instance."""
-    base = base_url.rstrip("/")
+    base = _probe_base_url(base_url)
     try:
         headers: dict[str, str] = {"Accept": "application/json"}
         if api_key:
@@ -220,7 +241,7 @@ async def proxy_models(base_url: str = "https://app.ollabridge.com", api_key: st
 @router.get("/health")
 async def proxy_health(base_url: str = "https://app.ollabridge.com"):
     """Check OllaBridge instance health."""
-    base = base_url.rstrip("/")
+    base = _probe_base_url(base_url)
     try:
         async with httpx.AsyncClient(timeout=5.0) as client:
             resp = await client.get(f"{base}/health")
@@ -237,10 +258,9 @@ async def ollabridge_normalized_health(
     api_key: str | None = Query(default=None),
 ):
     """Normalized health check with machine-friendly fields for the redesigned UI."""
-    effective_base = base_url.rstrip("/")
+    effective_base = _probe_base_url(base_url)
     warning = None
-    if effective_base.endswith("/v1"):
-        effective_base = effective_base[:-3]
+    if base_url.rstrip("/").endswith("/v1"):
         warning = "Do not include /v1; GitPilot adds it automatically."
 
     effective_api_base = f"{effective_base}/v1"

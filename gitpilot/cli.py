@@ -484,6 +484,20 @@ def doctor_command(
     raise typer.Exit(code=report.exit_code)
 
 
+@cli.command("mcp")
+def mcp_cmd():
+    """Serve the GitPilot connector over stdio (Claude Code, Codex, ChatGPT tunnel)."""
+    from .connector.policy import ConnectorError
+    from .connector.server import run_stdio
+
+    # stdout carries the protocol, so problems are reported on stderr.
+    try:
+        run_stdio()
+    except ConnectorError as exc:
+        typer.echo(f"gitpilot mcp: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+
+
 def main():
     """Main entry point - run server by default."""
     if len(sys.argv) == 1:

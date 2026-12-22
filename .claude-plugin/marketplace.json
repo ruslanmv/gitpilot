@@ -1,0 +1,12 @@
+{
+  "name": "gitpilot-tools",
+  "description": "Tools to improve GitPilot from a coding agent.",
+  "owner": { "name": "Ruslan Magana Vsevolodovna" },
+  "plugins": [
+    {
+      "name": "gitpilot",
+      "source": "./plugins/gitpilot",
+      "description": "Improve GitPilot from your coding agent: connector, contribution workflow and review."
+    }
+  ]
+}

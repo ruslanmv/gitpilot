@@ -142,6 +142,71 @@ def test_authorize_allows_mutation_when_token_matches() -> None:
     )
 
 
+def test_a_separate_mutation_token_can_read_and_write() -> None:
+    for scope in (mcp_server.SCOPE_READ, mcp_server.SCOPE_MUTATION):
+        mcp_server.authorize(
+            _cfg(allow_mutation=True), bearer="Bearer secret-mut", origin_header=None, scope=scope
+        )
+
+
+# ---------------------------------------------------------------------------
+# The handlers call functions that exist (they are only replaced at the
+# github_request boundary, so a renamed function fails here)
+# ---------------------------------------------------------------------------
+@pytest.fixture
+def github(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str, Any]]:
+    from gitpilot import github_api, github_pulls
+
+    calls: list[tuple[str, str, Any]] = []
+
+    async def request(path: str, *, method: str = "GET", json: Any = None, **_: Any) -> Any:
+        calls.append((method, path, json))
+        if path.endswith("/branches"):
+            return [{"name": "dev", "protected": True}]
+        if "/git/ref/" in path:
+            return {"object": {"sha": "a" * 40}}
+        if "/git/commits/" in path:
+            return {"tree": {"sha": "t"}}
+        if "/git/trees/" in path:
+            return {"tree": [{"path": "a.py", "type": "blob"}, {"path": "b.py", "type": "blob"}]}
+        if path.endswith("/pulls"):
+            return {"number": 5, "html_url": "https://github.com/o/r/pull/5"}
+        return {"default_branch": "dev"}
+
+    async def repos(**_: Any) -> dict[str, Any]:
+        return {"repositories": [{"owner": "o", "name": "r", "private": False}]}
+
+    monkeypatch.setattr(github_api, "github_request", request)
+    monkeypatch.setattr(github_pulls, "github_request", request)
+    monkeypatch.setattr(github_api, "list_user_repos_paginated", repos)
+    return calls
+
+
+async def _handle(name: str, **arguments: Any) -> dict[str, Any]:
+    handler = mcp_server_tools.HANDLER_TABLE[f"gitpilot.{name}"]
+    return await handler(arguments, mcp_server.CallContext())
+
+
+async def test_read_handlers_return_data(github) -> None:
+    assert (await _handle("list_repos"))["repos"][0]["owner"] == "o"
+    branches = await _handle("list_branches", owner="o", repo="r")
+    assert branches["branches"] == [{"name": "dev", "protected": True}]
+    described = await _handle("describe_repo", owner="o", repo="r", max_files=1)
+    assert described["file_count"] == 2
+    assert len(described["tree"]) == 1
+    assert (await _handle("classify_topology", prompt="fix the bug"))["topology_id"]
+
+
+async def test_create_pr_targets_development_and_never_production(github) -> None:
+    wanted = {"owner": "o", "repo": "r", "head": "h", "title": "t"}
+    refused = await _handle("create_pr", **wanted, base="master")
+    assert refused["available"] is False
+    assert github == []
+    created = await _handle("create_pr", **wanted)
+    assert created["pull_request"]["number"] == 5
+    assert github[-1][2]["base"] == "ultimate"
+
+
 # ---------------------------------------------------------------------------
 # call_tool dispatch with a stub handler
 # ---------------------------------------------------------------------------

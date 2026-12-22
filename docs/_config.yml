@@ -1,0 +1,70 @@
+# GitHub Pages builds the public site (https://ruslanmv.com/gitpilot/) from this folder with
+# Jekyll. mkdocs.yml is a separate build of the same pages.
+title: GitPilot
+description: >-
+  Open-source multi-agent AI coding assistant for GitHub and GitLab. It plans changes,
+  writes and tests code, and opens pull requests with your approval.
+url: https://ruslanmv.com
+baseurl: /gitpilot
+logo: /assets/social-preview.png
+lang: en
+
+plugins:
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+# Search descriptions live here, not in the pages, so the pages stay clean on GitHub.
+defaults:
+  - scope: {path: ""}
+    values:
+      layout: default
+      image: /assets/social-preview.png
+  - scope: {path: "index.md"}
+    values:
+      permalink: /docs/
+      description: Guides for installing, configuring, using and deploying GitPilot, the open-source multi-agent AI coding assistant.
+  - scope: {path: "agents.md"}
+    values:
+      description: "The ten GitPilot agents, how the router picks them, and the topologies that add review and pull request steps."
+  - scope: {path: "CONNECTOR.md"}
+    values:
+      description: "Use GitPilot as an MCP connector from Claude Code, Codex or ChatGPT to read repositories and propose draft pull requests."
+  - scope: {path: "quickstart.md"}
+    values:
+      description: "Install GitPilot, connect an AI model and a GitHub or GitLab repository, and make a first change."
+  - scope: {path: "configuration.md"}
+    values:
+      description: "Configure GitPilot: Ollama, OpenAI, Claude and watsonx, execution modes, privacy and the HTTP API."
+  - scope: {path: "GITLAB_INTEGRATION.md"}
+    values:
+      description: "Use GitPilot with GitLab.com or a self-managed GitLab: sign in, plan changes and open merge requests."
+  - scope: {path: "GITHUB_SETUP.md"}
+    values:
+      description: "Connect GitPilot to GitHub with a personal access token, an OAuth app or a GitHub App."
+  - scope: {path: "SANDBOX.md"}
+    values:
+      description: "Where GitPilot runs commands and tests, and how the sandbox limits what they can do."
+  - scope: {path: "AI_CODERS.md"}
+    values:
+      description: "Choose which AI coder does the work in a GitPilot run."
+  - scope: {path: "auth.md"}
+    values:
+      description: "How GitPilot handles accounts, sessions and stored GitHub and GitLab tokens."
+  - scope: {path: "PORTS.md"}
+    values:
+      description: "How GitPilot chooses the port it serves on, and how to fix one."
+  - scope: {path: "API_STABILITY.md"}
+    values:
+      description: "What the GitPilot Python API promises: supported imports, versioning and deprecation."
+  - scope: {path: "vscode/interface.md"}
+    values:
+      description: "Guide to the GitPilot VS Code extension: tasks, modes, approvals, diffs and undo."
+  - scope: {path: "vscode/ai-providers.md"}
+    values:
+      description: "Set up Ollama, OpenAI, Claude, watsonx and other AI providers in the GitPilot VS Code extension."
+  - scope: {path: "deploy/index.md"}
+    values:
+      description: "Deploy GitPilot with Docker, Render or Vercel, or on your own production server."
+  - scope: {path: "deploy/docker.md"}
+    values:
+      description: "Run GitPilot with Docker and Docker Compose."

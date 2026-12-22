@@ -214,3 +214,28 @@ def test_a_revoked_pairing_says_so(app_client, cloud, shared):
         provider="ollabridge", access_token="revoked-token", profile={"base_url": "https://app.ollabridge.com"}))
     data = app_client.get("/api/settings/models?provider=ollabridge", headers=alice).json()
     assert data["models"] == [] and "rejected the saved token" in data["error"]
+
+
+# --- model and health lookups -----------------------------------------------------
+
+LOOKUPS = ["/api/ollabridge/models", "/api/ollabridge/health", "/api/ollabridge/normalized-health"]
+
+
+@pytest.mark.parametrize("path", LOOKUPS)
+@pytest.mark.parametrize("url", ["http://127.0.0.1:1", "http://169.254.169.254", "https://10.0.0.1"])
+def test_a_shared_server_does_not_look_up_addresses_a_caller_chose(app_client, shared, path, url):
+    assert app_client.get(path, params={"base_url": url}).status_code == 400
+
+
+@pytest.mark.parametrize("path", LOOKUPS)
+def test_a_single_user_install_may_look_up_a_local_server(app_client, path):
+    resp = app_client.get(path, params={"base_url": "http://127.0.0.1:1"})
+    assert resp.status_code == 200  # reached the handler, which reports the failure
+
+
+@pytest.mark.parametrize("path", LOOKUPS)
+def test_the_real_application_serves_the_lookups(path):
+    from gitpilot import _api_app
+
+    resp = TestClient(_api_app.app).get(path, params={"base_url": "http://127.0.0.1:1"})
+    assert resp.status_code == 200, resp.text

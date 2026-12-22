@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 # PyPI project name – MUST match what you configured in PyPI Trusted Publishers
 name = "gitcopilot"
 version = "0.2.9"
-description = "Multi-agent AI coding assistant — four specialized agents (Explorer, Planner, Coder, Reviewer) that read your repo, plan safe changes, write code, run tests, and wait for your approval. Any LLM."
+description = "Open-source multi-agent AI coding assistant for GitHub and GitLab. It plans changes, writes and tests code, and opens pull requests with your approval. Works with any LLM."
 requires-python = ">=3.11,<3.13"
 readme = "README.md"
 
@@ -15,10 +15,20 @@ license = "Apache-2.0"
 
 authors = [{ name = "Ruslan Magana Vsevolodovna" }]
 keywords = [
-    "ai",
-    "github",
-    "copilot",
+    "ai-coding-assistant",
+    "ai-coding-agent",
+    "ai-agents",
+    "multi-agent",
     "agentic",
+    "code-generation",
+    "code-review",
+    "developer-tools",
+    "github",
+    "gitlab",
+    "pull-requests",
+    "mcp",
+    "mcp-server",
+    "copilot",
     "crewai",
     "llm",
     "openai",
@@ -57,13 +67,16 @@ dependencies = [
   "rich>=13.0.0",
   "pyjwt[crypto]>=2.8.0",
   "litellm>=1.80.5", 
+  # gitpilot.connector. crewai already pins the same 1.x line.
+  "mcp>=1.28.1,<2",
 ]
 
 [project.urls]
-Homepage = "https://github.com/ruslanmv/gitpilot"
-Documentation = "https://github.com/ruslanmv/gitpilot#readme"
+Homepage = "https://gitpilot.ruslanmv.com"
+Documentation = "https://ruslanmv.com/gitpilot/"
 Repository = "https://github.com/ruslanmv/gitpilot"
 Issues = "https://github.com/ruslanmv/gitpilot/issues"
+Changelog = "https://github.com/ruslanmv/gitpilot/blob/master/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [
@@ -198,6 +211,12 @@ include = [
   "gitpilot/init_wizard.py",
   "gitpilot/_deprecation.py",
   "gitpilot/plan_guards.py",
+  "gitpilot/connector/auth.py",
+  "gitpilot/connector/http.py",
+  "gitpilot/connector/policy.py",
+  "gitpilot/connector/server.py",
+  "gitpilot/connector/service.py",
+  "gitpilot/connector/snapshot.py",
 ]
 
 [tool.coverage.report]

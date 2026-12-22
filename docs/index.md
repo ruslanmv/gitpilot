@@ -1,51 +1,47 @@
 # GitPilot documentation
 
-**Open-source multi-agent AI coding assistant.**
-Plan, code, test, and ship — with you in the loop.
-
-## Get started — three commands
+GitPilot is an open-source multi-agent AI coding assistant for GitHub and GitLab. It reads
+your repository, plans a change, writes and tests the code, and opens the pull request.
+You approve each step.
 
 ```bash
 pip install gitcopilot
-GITPILOT_FLAGS="init_wizard=1" gitpilot init --wizard
 gitpilot serve
 ```
 
-Open [http://localhost:8000](http://localhost:8000).
+Then open <http://localhost:8000>. The [quick start](quickstart.md) covers the rest.
 
-## Sections
+## Start
 
-* **[Quickstart](quickstart.md)** — install, configure a model, run the
-  first chat.
-* **[API stability contract](API_STABILITY.md)** — what
-  `gitpilot.public_api` promises, deprecation policy, SemVer mapping.
-* **[Deploy](deploy/)** — Docker, Render, Vercel, MCP stack, production.
-* **[Contributing](contributing/packaging.md)** — packaging, frontend
-  reference, hacking on GitPilot itself.
-* **Shipped history** — what each phase put in the repository:
-  [history](history.md).
-* **Ecosystem compatibility** — how matrix-builder, matrix-designer and SelfRepair
-  fit together, and where they do not:
-  [assessment](matrix-ecosystem-compatibility.md).
-* **The v4 engine** — the agentic execution engine currently landing:
-  [design](upgrade-plan-v4-agentic-runtime.md),
-  [batch plan](upgrade-v4-batches.md).
-* **[Upgrade catalogue](UPGRADES.md)** — every feature introduced via
-  the Phase plan.
+| Guide | What it covers |
+|---|---|
+| [Quick start](quickstart.md) | Install, choose a model, connect a repository, make a first change |
+| [Configuration](configuration.md) | Providers, execution modes, privacy, HTTP API |
+| [GitHub setup](GITHUB_SETUP.md) | Token, OAuth app or GitHub App |
+| [GitLab integration](GITLAB_INTEGRATION.md) | GitLab.com or one self-managed instance |
 
-## Why GitPilot?
+## Use
 
-* **Four agents, not one.**  Explorer reads, Planner drafts, Coder
-  writes, Reviewer audits.  You see every step.
-* **Any LLM.**  Anthropic, OpenAI, watsonx, Ollama.  Switch in
-  settings, no code change.
-* **Safe by default.**  Sandboxed shell, file-regex edit guards,
-  atomic checkpoints, trusted-folder gate.
-* **Daily-driver speed.**  Prompt cache, lazy tool defs, context-pack
-  LRU, SSE streaming, model warmup — every one flag-gated.
-* **Stable contract.**  Build on `gitpilot.public_api` and stay
-  unbroken through major bumps.
+| Guide | What it covers |
+|---|---|
+| [Agents and topologies](agents.md) | The ten agents, and how to change which ones run |
+| [VS Code](vscode/interface.md) | The extension, its modes, and undo |
+| [Claude Code, Codex and ChatGPT](CONNECTOR.md) | Use GitPilot as an MCP connector and plugin |
+| [AI coders](AI_CODERS.md) | Choose which coder does the work in a run |
+| [Sandbox](SANDBOX.md) | Where commands and tests run |
+| [Large files](large-files.md) | How GitPilot reads files that do not fit in one request |
 
-## License
+## Run and extend
 
-Apache 2.0.
+| Guide | What it covers |
+|---|---|
+| [Deployment](deploy/index.md) | Docker, Render, Vercel, production |
+| [Authentication](auth.md) | Accounts, sessions and stored tokens |
+| [MCP servers](deploy/install-mcp.md) | Give the agents more tools |
+| [Python API](API_STABILITY.md) | What `gitpilot.public_api` promises |
+| [Contributing](contributing/packaging.md) | Packaging and frontend reference |
+
+## Get help
+
+[Report a problem](https://github.com/ruslanmv/gitpilot/issues) or read the
+[VS Code troubleshooting guide](vscode/troubleshooting.md).
