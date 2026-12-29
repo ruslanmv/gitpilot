@@ -120,10 +120,12 @@ async def run_command_in_workspace(
 
     Dispatch precedence is the settings' ``sandbox.backend``:
 
-    * ``matrixlab`` — rerouted as a ``bash`` snippet through GitPilot's own
-      ``/api/sandbox/run``.  MatrixLab's ``/repo/run`` contract wants a real
-      ``repo_url`` for cloning and running CI, which is not what an
-      in-workspace command is.
+    * ``matrixlab`` — :class:`~gitpilot.sandbox.MatrixLabSandbox`, which ships
+      the workspace to the Runner's ``POST /run`` as a zip and runs the command
+      inside it.  This used to be rerouted as a bare ``bash`` snippet, so the
+      command ran in an empty directory: ``ls`` listed nothing and ``pytest``
+      collected no tests.  The copy is one-way: files the command writes stay
+      in the container.
     * ``off`` — :class:`~gitpilot.sandbox.NullSandbox`, still denylist-checked.
     * anything else — :class:`~gitpilot.sandbox.SubprocessSandbox`, cwd jailed
       to the workspace with credentials scrubbed from the environment.
@@ -133,6 +135,7 @@ async def run_command_in_workspace(
             BACKEND_MATRIXLAB,
             BACKEND_OFF,
             BACKEND_SUBPROCESS,
+            MatrixLabSandbox,
             NullSandbox,
             SandboxPolicy,
             SandboxRunError,
@@ -146,16 +149,23 @@ async def run_command_in_workspace(
     cfg = get_settings().sandbox
     backend = (cfg.backend or BACKEND_SUBPROCESS).strip().lower()
 
-    if backend == BACKEND_MATRIXLAB:
-        return await run_snippet(("bash"), command, timeout)
-
     policy = SandboxPolicy(
         workspace=Path(workspace_path),
         timeout_sec=timeout,
         allow_network=cfg.allow_network,
         image=cfg.matrixlab_image or None,
     )
-    sandbox = NullSandbox(policy) if backend == BACKEND_OFF else SubprocessSandbox(policy)
+    sandbox: Any
+    if backend == BACKEND_MATRIXLAB:
+        sandbox = MatrixLabSandbox(
+            policy,
+            base_url=cfg.matrixlab_url or None,
+            token=cfg.matrixlab_token or None,
+        )
+    elif backend == BACKEND_OFF:
+        sandbox = NullSandbox(policy)
+    else:
+        sandbox = SubprocessSandbox(policy)
 
     try:
         try:

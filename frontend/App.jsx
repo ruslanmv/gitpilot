@@ -14,6 +14,8 @@ import ContextBar from "./components/ContextBar.jsx";
 import AddRepoModal from "./components/AddRepoModal.jsx";
 import UserMenu from "./components/UserMenu.jsx";
 import AboutModal from "./components/AboutModal.jsx";
+import RemotePanel from "./components/RemotePanel.jsx";
+import { pairCodeFromSearch } from "./utils/remote.js";
 import {
   WorkspaceModesTab,
   SecurityTab,
@@ -94,7 +96,20 @@ export default function App() {
   const [activeRepoKey, setActiveRepoKey] = useState(null);
   const [addRepoOpen, setAddRepoOpen] = useState(false);
 
-  const [activePage, setActivePage] = useState("workspace");
+  // A ``?pair=CODE`` link (shown by a computer being paired) opens the Remote
+  // page with the code filled in, once the visitor is signed in.
+  const [pairCode, setPairCode] = useState(() => {
+    if (typeof window === "undefined") return "";
+    // Kept for the tab: signing in may leave the page and come back without it.
+    const linked = pairCodeFromSearch(window.location.search);
+    try {
+      if (linked) sessionStorage.setItem("gitpilot_pair_code", linked);
+      return linked || sessionStorage.getItem("gitpilot_pair_code") || "";
+    } catch {
+      return linked;
+    }
+  });
+  const [activePage, setActivePage] = useState(() => (pairCode ? "remote" : "workspace"));
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [userInfo, setUserInfo] = useState(null);
@@ -1026,6 +1041,19 @@ export default function App() {
             </button>
 
             <button
+              className={"nav-btn" + (activePage === "remote" ? " nav-btn-active" : "")}
+              onClick={() => setActivePage("remote")}
+              title="Remote"
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="1.5" y="3" width="8" height="6" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                <rect x="10.5" y="6" width="4" height="7.5" rx="1" stroke="currentColor" strokeWidth="1.3" />
+                <path d="M3.5 12H8" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
+              {!sidebarCollapsed && <span>Remote</span>}
+            </button>
+
+            <button
               className={"nav-btn" + (activePage === "admin" ? " nav-btn-active" : "")}
               onClick={() => setActivePage("admin")}
               title="Admin"
@@ -1267,6 +1295,21 @@ export default function App() {
           )}
 
           {activePage === "flow" && <FlowViewer />}
+
+          {activePage === "remote" && (
+            <RemotePanel
+              pairCode={pairCode}
+              onPairHandled={() => {
+                setPairCode("");
+                try {
+                  sessionStorage.removeItem("gitpilot_pair_code");
+                } catch {
+                  /* private mode */
+                }
+                window.history.replaceState({}, "", window.location.pathname);
+              }}
+            />
+          )}
 
           {activePage === "workspace" &&
             (repo ? (

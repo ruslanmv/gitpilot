@@ -41,6 +41,9 @@ defaults:
   - scope: {path: "GITHUB_SETUP.md"}
     values:
       description: "Connect GitPilot to GitHub with a personal access token, an OAuth app or a GitHub App."
+  - scope: {path: "REMOTE_CONTROL.md"}
+    values:
+      description: "Watch and continue GitPilot sessions on your computer from another device, and let one session message another."
   - scope: {path: "SANDBOX.md"}
     values:
       description: "Where GitPilot runs commands and tests, and how the sandbox limits what they can do."

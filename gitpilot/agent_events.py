@@ -304,8 +304,10 @@ class AgentEventBus:
     Thread-safe: events are pushed through asyncio.Queue per subscriber.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, session_id: str = "") -> None:
         self._subscribers: Dict[str, asyncio.Queue[AgentEvent]] = {}
+        #: The session this bus belongs to, so a tap can tell runs apart.
+        self.session_id = session_id
 
     def subscribe(self) -> tuple[str, asyncio.Queue[AgentEvent]]:
         """Create a new subscription. Returns (sub_id, queue)."""
@@ -324,6 +326,11 @@ class AgentEventBus:
                 queue.put_nowait(event)
             except asyncio.QueueFull:
                 logger.warning("AgentEventBus: subscriber queue full, dropping event")
+        for tap in list(_taps):
+            try:
+                tap(self.session_id, event)
+            except Exception:  # noqa: BLE001 - an observer must never break a run
+                logger.debug("AgentEventBus: tap failed", exc_info=True)
 
     async def stream(
         self,
@@ -371,11 +378,28 @@ class AgentEventBus:
 
 _session_buses: Dict[str, AgentEventBus] = {}
 
+#: Observers of every event on every bus: ``tap(session_id, event)``. A bus
+#: lives for one request and has no history; a tap is how something that
+#: outlives the request (:mod:`gitpilot.session_hub`) sees the whole stream.
+_taps: list[Any] = []
+
+
+def add_tap(tap: Any) -> None:
+    """Call ``tap(session_id, event)`` for every event emitted on any bus."""
+    if tap not in _taps:
+        _taps.append(tap)
+
+
+def remove_tap(tap: Any) -> None:
+    """Stop calling *tap*."""
+    if tap in _taps:
+        _taps.remove(tap)
+
 
 def get_bus(session_id: str) -> AgentEventBus:
     """Get or create the event bus for a session."""
     if session_id not in _session_buses:
-        _session_buses[session_id] = AgentEventBus()
+        _session_buses[session_id] = AgentEventBus(session_id)
     return _session_buses[session_id]
 
 

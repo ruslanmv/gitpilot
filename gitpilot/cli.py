@@ -498,6 +498,96 @@ def mcp_cmd():
         raise typer.Exit(code=1) from exc
 
 
+@cli.command("remote-control")
+def remote_control(
+    server: str = typer.Option(
+        None, "--server", envvar="GITPILOT_REMOTE_SERVER",
+        help="Relay to pair with. Defaults to the hosted GitPilot backend.",
+    ),
+    name: str = typer.Option(None, "--name", help="How this computer is listed online."),
+    view_only: bool = typer.Option(
+        False, "--view-only", help="Let other devices watch, but not send, approve or stop.",
+    ),
+    off: bool = typer.Option(False, "--off", help="Switch remote control off and exit."),
+    unpair: bool = typer.Option(False, "--unpair", help="Forget this computer's pairing and exit."),
+    status: bool = typer.Option(False, "--status", help="Show the saved pairing and exit."),
+    port: int = typer.Option(DEFAULT_PORT, "--port", "-p", envvar="GITPILOT_PORT", help="Port to bind."),
+    open_browser: bool = typer.Option(False, "--open/--no-open", help="Open browser"),
+):
+    """Make this computer's sessions reachable from your other devices.
+
+    Pairs the computer with your GitPilot account (you approve a short code in
+    the web app, once), then starts the server with remote control on. Only
+    outbound connections are made; nothing listens for the other device.
+    """
+    from .remote import client as remote_client
+
+    config = remote_client.load_config()
+    if status:
+        paired = "paired" if config.get("device_token") else "not paired"
+        console.print(
+            f"Remote control: {'on' if config.get('enabled') else 'off'}, {paired}"
+            f" (server {config.get('server') or remote_client.default_server()},"
+            f" mode {config.get('mode') or 'control'})"
+        )
+        return
+    if off or unpair:
+        if unpair:
+            for key in ("device_token", "device_id", "owner"):
+                config.pop(key, None)
+        config["enabled"] = False
+        remote_client.save_config(config)
+        console.print(
+            "[green]✓[/green] Pairing forgotten. Remove the computer in the web app too."
+            if unpair else "[green]✓[/green] Remote control is off."
+        )
+        return
+
+    target = (server or config.get("server") or remote_client.default_server()).rstrip("/")
+    if not config.get("device_token") or config.get("server") != target:
+        def _announce(url: str, code: str, expires_in: int) -> None:
+            console.print(
+                f"\n[bold]Pair this computer[/bold]\n  Open  [cyan]{url}[/cyan]\n"
+                f"  Code  [bold]{code}[/bold]   (valid {expires_in // 60} minutes)\n"
+                "Sign in there and approve it. Do not share this code: whoever approves it\n"
+                "can drive this computer's sessions. Waiting…"
+            )
+
+        try:
+            config = remote_client.pair_blocking(
+                target, name or remote_client.default_name(), _announce
+            )
+        except Exception as exc:  # noqa: BLE001 - shown to the person at the terminal
+            console.print(f"[red]✗[/red] Pairing failed: {exc}")
+            raise typer.Exit(code=1) from exc
+        console.print(f"[green]✓[/green] Paired as [bold]{config['device_name']}[/bold].")
+    config["enabled"] = True
+    config["mode"] = "view" if view_only else "control"
+    if name:
+        config["device_name"] = name[:80]
+    remote_client.save_config(config)
+
+    try:
+        choice = resolve_port("127.0.0.1", port, strict=False)
+    except NoFreePortError as exc:
+        console.print(f"[red]✗[/red] {exc}")
+        raise typer.Exit(code=1) from exc
+    os.environ["GITPILOT_SERVER_PORT"] = str(choice.port)
+    os.environ["GITPILOT_PORT"] = str(choice.port)
+    console.print(
+        f"[green]✓[/green] Remote control is on ({config['mode']}). "
+        f"Local UI: http://127.0.0.1:{choice.port}"
+    )
+    if open_browser:
+        import webbrowser
+
+        webbrowser.open(f"http://127.0.0.1:{choice.port}")
+    try:
+        _run_server("127.0.0.1", choice.port, reload=False)
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Shutting down GitPilot...[/yellow]")
+
+
 def main():
     """Main entry point - run server by default."""
     if len(sys.argv) == 1:

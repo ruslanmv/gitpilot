@@ -59,6 +59,9 @@ capabilities:
   github.search.code: true
   github.search.issues: true
   todo.write: true
+  session.peers: true
+  session.inbox: true
+  session.send: true
   agent.delegate: { max_depth: 1 }
 
 approval:

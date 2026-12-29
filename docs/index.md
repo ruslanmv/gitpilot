@@ -29,6 +29,7 @@ Then open <http://localhost:8000>. The [quick start](quickstart.md) covers the r
 | [Claude Code, Codex and ChatGPT](CONNECTOR.md) | Use GitPilot as an MCP connector and plugin |
 | [AI coders](AI_CODERS.md) | Choose which coder does the work in a run |
 | [Sandbox](SANDBOX.md) | Where commands and tests run |
+| [Remote control and session bridge](REMOTE_CONTROL.md) | Reach a session from your phone, or from another session |
 | [Large files](large-files.md) | How GitPilot reads files that do not fit in one request |
 
 ## Run and extend

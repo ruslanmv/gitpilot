@@ -160,23 +160,41 @@ class TestBackendDispatch:
 
         assert "Sandbox: pass-through (host)" in result.content
 
-    def test_matrixlab_backend_reroutes_as_a_bash_snippet(self, registry, local_repo, monkeypatch):
-        """MatrixLab's /repo/run wants a repo_url; a workspace command is not that."""
+    def test_matrixlab_backend_runs_the_command_with_the_workspace(
+        self, registry, local_repo, monkeypatch
+    ):
+        """The command goes to MatrixLab together with the workspace it is about.
+
+        It used to be sent as a bare ``bash`` snippet, which ran ``pytest`` in
+        an empty container.
+        """
+        from gitpilot import sandbox as sandbox_mod
         from gitpilot.settings import get_settings
 
         monkeypatch.setattr(get_settings().sandbox, "backend", "matrixlab", raising=False)
         seen: dict = {}
 
-        async def fake_snippet(language, code, timeout):
-            seen.update(language=language, code=code, timeout=timeout)
-            return "Sandbox: MatrixLab\nCommand: bash <snippet>\nExit code: 0\n"
+        class FakeMatrixLab:
+            def __init__(self, policy, *, base_url=None, token=None):
+                seen["workspace"] = policy.workspace
 
-        monkeypatch.setattr("gitpilot.sandbox_routing.run_snippet", fake_snippet)
-        _ws, ctx = local_repo
+            async def run(self, command, *, timeout=None):
+                seen.update(command=command, timeout=timeout)
+                return sandbox_mod.SandboxResult(
+                    backend="matrixlab", command=[command], exit_code=0,
+                    stdout="1 passed\n", stderr="", duration_ms=5, sandbox_id="sb-1",
+                )
+
+            async def aclose(self):
+                seen["closed"] = True
+
+        monkeypatch.setattr(sandbox_mod, "MatrixLabSandbox", FakeMatrixLab)
+        ws, ctx = local_repo
 
         result = _run(registry, "terminal.run", {"command": "pytest -q"}, ctx)
 
-        assert seen == {"language": "bash", "code": "pytest -q", "timeout": 120}
+        assert seen["command"] == "pytest -q" and seen["timeout"] == 120 and seen["closed"]
+        assert str(seen["workspace"]) == str(ws.path)
         assert "MatrixLab" in result.content
 
     def test_oversized_output_is_truncated_with_a_warning(self, registry, local_repo):
