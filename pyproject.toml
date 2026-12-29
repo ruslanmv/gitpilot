@@ -146,6 +146,13 @@ branch = true
 # is still available via `make coverage-full` for visibility.
 include = [
   "gitpilot/flags.py",
+  "gitpilot/session_hub.py",
+  "gitpilot/session_bridge.py",
+  "gitpilot/toolkit/bridge.py",
+  "gitpilot/remote/__init__.py",
+  "gitpilot/remote/store.py",
+  "gitpilot/remote/client.py",
+  "gitpilot/remote/relay.py",
   "gitpilot/agents_md.py",
   "gitpilot/mentions.py",
   "gitpilot/context_budget.py",

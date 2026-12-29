@@ -238,18 +238,42 @@ class TestSyncAdapters:
 
 
 class TestMatrixLabRerouting:
-    def test_workspace_commands_become_bash_snippets(self, monkeypatch, tmp_path):
-        """MatrixLab's /repo/run wants a repo_url; a workspace command is not that."""
+    def test_workspace_commands_run_against_the_workspace(self, monkeypatch, tmp_path):
+        """A workspace command must travel with the workspace, not as a bare snippet."""
+        from gitpilot import sandbox as sandbox_mod
         from gitpilot.settings import get_settings
 
-        monkeypatch.setattr(get_settings().sandbox, "backend", "matrixlab", raising=False)
+        cfg = get_settings().sandbox
+        monkeypatch.setattr(cfg, "backend", "matrixlab", raising=False)
+        monkeypatch.setattr(cfg, "matrixlab_url", "http://runner.test:8765", raising=False)
+        monkeypatch.setattr(cfg, "matrixlab_token", "t0ken", raising=False)
         seen: dict = {}
 
-        async def fake_snippet(language, code, timeout):
-            seen.update(language=language, code=code, timeout=timeout)
-            return "ok"
+        class FakeMatrixLab:
+            def __init__(self, policy, *, base_url=None, token=None):
+                seen.update(workspace=policy.workspace, base_url=base_url, token=token)
 
-        monkeypatch.setattr(routing, "run_snippet", fake_snippet)
+            async def run(self, command, *, timeout=None):
+                seen.update(command=command, timeout=timeout)
+                return sandbox_mod.SandboxResult(
+                    backend="matrixlab", command=[command], exit_code=0,
+                    stdout="2 passed\n", stderr="", duration_ms=5, sandbox_id="sb-1",
+                )
 
-        assert _run(routing.run_command_in_workspace("pytest -q", 42, tmp_path)) == "ok"
-        assert seen == {"language": "bash", "code": "pytest -q", "timeout": 42}
+            async def aclose(self):
+                seen["closed"] = True
+
+        async def no_snippet(*_a, **_k):  # the old, workspace-less route
+            raise AssertionError("workspace command was sent as a bare snippet")
+
+        monkeypatch.setattr(sandbox_mod, "MatrixLabSandbox", FakeMatrixLab)
+        monkeypatch.setattr(routing, "run_snippet", no_snippet)
+
+        out = _run(routing.run_command_in_workspace("pytest -q", 42, tmp_path))
+
+        assert "Sandbox: MatrixLab" in out
+        assert "2 passed" in out
+        assert seen == {
+            "workspace": tmp_path, "base_url": "http://runner.test:8765", "token": "t0ken",
+            "command": "pytest -q", "timeout": 42, "closed": True,
+        }

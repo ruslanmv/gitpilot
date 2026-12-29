@@ -1,0 +1,43 @@
+/* Remote control and session bridge page. */
+.rc-page { max-width: 760px; width: 100%; margin: 0 auto; padding: 20px 16px 96px; overflow-y: auto; height: 100%; }
+.rc-page h2 { margin: 0 0 12px; font-size: 20px; }
+.rc-card { background: #101117; border: 1px solid #272832; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.rc-card h3 { margin: 0 0 4px; font-size: 15px; }
+.rc-card-head { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; }
+.rc-muted { color: #9a9bb0; font-size: 13px; margin: 4px 0; }
+.rc-ok { color: #7ee2a8; font-size: 13px; }
+.rc-error { color: #ff8a8a; font-size: 13px; }
+.rc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.rc-row--between { justify-content: space-between; }
+.rc-btn { background: #1c1d27; color: #f5f5f7; border: 1px solid #3a3b4d; border-radius: 8px; padding: 8px 14px; font-size: 14px; cursor: pointer; min-height: 38px; }
+.rc-btn:disabled { opacity: 0.5; cursor: default; }
+.rc-btn--primary { background: #d95c3d; border-color: #d95c3d; color: #fff; }
+.rc-link { background: none; border: 0; color: #9a9bb0; font-size: 13px; cursor: pointer; padding: 4px 0; text-decoration: underline; }
+.rc-input { flex: 1; min-width: 0; background: #0a0b0f; color: #f5f5f7; border: 1px solid #272832; border-radius: 8px; padding: 9px 10px; font: inherit; font-size: 14px; width: 100%; }
+.rc-input--code { max-width: 180px; letter-spacing: 2px; text-transform: uppercase; font-family: ui-monospace, monospace; }
+.rc-pair { margin-top: 10px; padding: 12px; border: 1px dashed #3a3b4d; border-radius: 10px; font-size: 13px; }
+.rc-pair a { color: #ff9d85; word-break: break-all; }
+.rc-code { font: 600 26px ui-monospace, monospace; letter-spacing: 4px; }
+.rc-confirm { margin-top: 10px; padding: 12px; background: #17130f; border: 1px solid #5a4322; border-radius: 10px; font-size: 13px; }
+.rc-host { border-top: 1px solid #1c1d27; padding: 10px 0 4px; }
+.rc-session-row { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: #0a0b0f; color: inherit; border: 1px solid #1c1d27; border-radius: 8px; padding: 10px; margin-top: 6px; cursor: pointer; font: inherit; font-size: 14px; }
+.rc-session-row:hover { border-color: #3a3b4d; }
+.rc-session-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rc-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5b5c70; flex: none; }
+.rc-dot--running { background: #4cd08a; }
+.rc-dot--awaiting_approval { background: #f0b445; }
+.rc-dot--offline { background: #7a3b3b; }
+.rc-state { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: #9a9bb0; white-space: nowrap; }
+.rc-session { display: flex; flex-direction: column; }
+.rc-transcript { margin: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.rc-msg { border-radius: 10px; padding: 8px 12px; font-size: 14px; max-width: 92%; background: #171821; }
+.rc-msg--user { align-self: flex-end; background: #2a2018; }
+.rc-msg--peer-in, .rc-msg--peer-out { border: 1px solid #2c3f5a; background: #101824; }
+.rc-msg--peer-out { align-self: flex-end; }
+.rc-msg--notice { align-self: center; background: none; color: #9a9bb0; font-size: 13px; }
+.rc-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.rc-tag { font-size: 11px; color: #9a9bb0; margin-bottom: 2px; }
+.rc-approval { border: 1px solid #5a4322; background: #17130f; border-radius: 10px; padding: 12px; font-size: 13px; }
+.rc-approval pre { max-height: 160px; overflow: auto; background: #0a0b0f; padding: 8px; border-radius: 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rc-composer { position: sticky; bottom: 0; background: #101117; padding-top: 8px; flex-wrap: nowrap; align-items: flex-end; }
+.rc-inbox { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }

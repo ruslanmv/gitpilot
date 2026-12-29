@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from . import forge, fs, git, terminal, testing, todo, web
+from . import bridge, forge, fs, git, terminal, testing, todo, web
 from .registry import ToolRegistry
 from .runtime_registry import RuntimeToolRegistry
 
@@ -33,6 +33,7 @@ def build_default_registry(
     include_testing: bool = True,
     include_todo: bool = True,
     include_web: bool = True,
+    include_bridge: bool = True,
     forge_provider: str = "github",
 ) -> ToolRegistry:
     """Return the replay-safe registry holding GitPilot's built-in tools.
@@ -68,6 +69,9 @@ def build_default_registry(
     if include_web:
         # A no-op while no provider exists; see the module docstring.
         web.register(registry)
+    if include_bridge:
+        # Talking to other sessions (gitpilot.session_bridge). Not offered to LITE.
+        bridge.register(registry)
     return registry
 
 

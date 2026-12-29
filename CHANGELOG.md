@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — remote control and the session bridge
+
+- **Remote control**: `gitpilot remote-control` pairs a computer with your account using a
+  short code. Its sessions can then be watched and continued from another device on the
+  **Remote** page: read the run live, send messages, answer approvals, stop. The computer makes
+  outbound connections only. See `docs/REMOTE_CONTROL.md`.
+- **Session bridge**: a session can send another session a message, a question or files, and
+  get the answer back. From the web app, from `/api/bridge/*`, or by the agent through the
+  `session.peers`, `session.inbox` and `session.send` tools.
+- **A second viewer can follow a run**: every session's events are numbered and kept, so a
+  viewer that joins late catches up (`GET /api/bridge/events`).
+
+### Fixed — sandbox
+
+- With the MatrixLab sandbox, test and shell commands of a workspace now run **with the
+  workspace files**. They ran in an empty container before.
+
 ### Changed — documentation
 
 - **Shorter README and quick start**, a new `docs/configuration.md`, and a documentation site

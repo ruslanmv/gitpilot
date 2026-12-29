@@ -251,6 +251,15 @@ async def _lifespan(application: FastAPI):
 
     _asyncio.create_task(_warmup())
 
+    # Remote control reconnects on its own when this computer was paired and
+    # left switched on; a no-op otherwise, and never on a shared server.
+    try:
+        from .remote import autostart as _remote_autostart
+
+        _remote_autostart()
+    except Exception:  # noqa: BLE001
+        logger.exception("[STARTUP] Remote control could not start")
+
     # -- Graceful shutdown handler ---
     def _handle_signal(sig, _frame):
         logger.info("Received %s — initiating graceful shutdown", signal.Signals(sig).name)
@@ -273,6 +282,12 @@ async def _lifespan(application: FastAPI):
 
     # Cleanup on shutdown
     logger.info("[SHUTDOWN] GitPilot shutting down gracefully")
+    try:
+        from .remote import shutdown as _remote_shutdown
+
+        await _remote_shutdown()
+    except Exception:  # noqa: BLE001
+        logger.debug("[SHUTDOWN] Remote control shutdown failed", exc_info=True)
     _shutdown_event.set()
 
 
@@ -381,6 +396,25 @@ from .auth.session_router import build_session_router
 app.include_router(build_session_router())
 from .auth.device_router import build_device_router
 app.include_router(build_device_router())
+
+# Session bridge (one session talks to another) and remote control (watch and
+# drive this computer's sessions from another device). Both sit on the session
+# hub, which records every session's events for viewers that join late.
+from .session_hub import get_hub as _get_session_hub
+_get_session_hub()
+try:
+    from . import session_bridge as _session_bridge
+
+    _session_bridge.install()
+    app.include_router(_session_bridge.build_bridge_router())
+except Exception:  # noqa: BLE001
+    logger.exception("Session bridge failed to mount; /api/bridge/* will be unavailable")
+try:
+    from .remote import build_remote_router
+
+    app.include_router(build_remote_router())
+except Exception:  # noqa: BLE001
+    logger.exception("Remote control failed to mount; /api/remote/* will be unavailable")
 
 # GitLab OAuth and repository endpoints; GitHub routes remain intact.
 from .gitlab import build_gitlab_router
