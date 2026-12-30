@@ -64,6 +64,8 @@ RUN pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir \
         "fastapi>=0.111.0" \
         "uvicorn[standard]>=0.30.0" \
+        "python-multipart>=0.0.9" \
+        "mcp>=1.28.1,<2" \
         "httpx>=0.27.0" \
         "python-dotenv>=1.1.0,<1.2.0" \
         "typer>=0.12.0,<0.24.0" \
