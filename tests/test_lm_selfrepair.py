@@ -16,7 +16,7 @@ from selfrepair.agent_repair.settings import AgentRepairSettings
 from selfrepair.coders.gitpilot_client import RepairResponse
 
 from gitpilot.repair.scoped import Result, binding, digest
-from test_lm_repair_scope import PATCH, _post, local  # noqa: F401
+from .test_lm_repair_scope import PATCH, _post, local  # noqa: F401
 
 suite = runpy.run_path(str(Path(os.environ["LM_SELFREPAIR"]) / "tests/unit/test_lm_repair_gate.py"))
 rig = suite["rig"]
