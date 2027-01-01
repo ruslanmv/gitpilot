@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Iterator
 
@@ -108,7 +108,7 @@ class TestNewestFirst:
         bare = _write_session(tmp_path, "bare", updated_at=None, created_at=None)
 
         # The bare file is a year older on disk than the stamped one claims.
-        old = datetime(2025, 1, 1, tzinfo=timezone.utc).timestamp()
+        old = datetime(2025, 1, 1, tzinfo=UTC).timestamp()
         os.utime(bare, (old, old))
 
         assert _ids(SessionManager(root=tmp_path).list_sessions()) == ["stamped", "bare"]
