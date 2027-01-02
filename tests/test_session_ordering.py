@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Iterator
 
@@ -103,11 +104,11 @@ class TestNewestFirst:
 
     def test_a_session_with_no_timestamps_sinks_to_its_file_age(self, tmp_path):
         """A hand-edited file must not sort as if written in 1970, nor as newest."""
-        stamped = _write_session(tmp_path, "stamped", updated_at="2026-01-01T00:00:00+00:00")
+        _write_session(tmp_path, "stamped", updated_at="2026-01-01T00:00:00+00:00")
         bare = _write_session(tmp_path, "bare", updated_at=None, created_at=None)
 
         # The bare file is a year older on disk than the stamped one claims.
-        old = os.stat(stamped).st_mtime - 365 * 24 * 3600
+        old = datetime(2025, 1, 1, tzinfo=UTC).timestamp()
         os.utime(bare, (old, old))
 
         assert _ids(SessionManager(root=tmp_path).list_sessions()) == ["stamped", "bare"]
